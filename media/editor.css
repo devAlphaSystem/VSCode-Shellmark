@@ -267,11 +267,94 @@ main {
 }
 
 #settings {
+  padding-top: 9px;
   border-left: 1px solid var(--divider);
 }
 
-#settings > section + section {
-  margin-top: 28px;
+.fold + .fold {
+  border-top: 1px solid var(--divider);
+}
+
+.fold > .head {
+  padding: 8px 0;
+}
+
+.fold h2 {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+button.fold-toggle {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 3px 0;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+}
+
+button.fold-toggle:hover:not(:disabled, [aria-disabled="true"]) {
+  background: transparent;
+}
+
+button.fold-toggle svg {
+  margin-left: 0;
+  transition: transform 150ms ease-out;
+}
+
+.fold.open .fold-toggle svg {
+  transform: rotate(90deg);
+}
+
+.fold-errors {
+  margin-left: 4px;
+  font-size: var(--vscode-font-size);
+  font-weight: normal;
+  color: var(--vscode-errorForeground);
+}
+
+.fold.open .fold-errors,
+.fold-errors:empty {
+  display: none;
+}
+
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 150ms ease-out,
+    visibility 0s linear 150ms;
+}
+
+.fold.open > .fold-body {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition: grid-template-rows 150ms ease-out;
+}
+
+.fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.fold-inner::after {
+  content: "";
+  display: block;
+  height: 16px;
+}
+
+.fold.open:not(.moving) .fold-inner {
+  overflow: visible;
+}
+
+:is(.fold.instant, body.vscode-reduce-motion .fold) :is(.fold-body, .fold-toggle svg) {
+  transition: none;
+}
+
+#schedule-off {
+  margin-top: 4px;
 }
 
 .field {

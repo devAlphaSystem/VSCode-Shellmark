@@ -1,4 +1,4 @@
-import { detailSentence, displayOutput, formatDateTime, outcomeSentence, runState } from "../format";
+import { detailSentence, displayOutput, formatDateTime, outcomeSentence, plural, runState } from "../format";
 import type { HostMessage, InitMessage, PersistedState, RunView, UpdateMessage, WebviewMessage } from "../messages";
 import { type Actions, type CommandDraft, type FieldErrors, type FieldKey, type Schedule, type ShellId, type StoreStatus, sameDraft, scheduleChanged, shellLabel, validateDraft } from "../model";
 import { nextOccurrence } from "../schedule";
@@ -8,9 +8,9 @@ type Reading = { run: number; top: number };
 
 /**
  * What the page keeps with `setState`: what the host restores after a reload, how far each scrolling part of the page
- * was scrolled, and where the user was reading the output.
+ * was scrolled, where the user was reading the output, and which settings section is open.
  */
-type SavedState = PersistedState & { scroll?: Record<string, number>; reading?: Reading };
+type SavedState = PersistedState & { scroll?: Record<string, number>; reading?: Reading; open?: string };
 
 declare function acquireVsCodeApi(): {
   postMessage(message: WebviewMessage): void;
@@ -78,6 +78,7 @@ const el = {
   browse: byId<HTMLButtonElement>("browse"),
   timeLimit: byId<HTMLInputElement>("timeLimit"),
   scheduleEnabled: byId<HTMLInputElement>("scheduleEnabled"),
+  scheduleOff: byId<HTMLParagraphElement>("schedule-off"),
   scheduleDetails: byId<HTMLDivElement>("schedule-details"),
   kindInterval: byId<HTMLInputElement>("kind-interval"),
   kindDaily: byId<HTMLInputElement>("kind-daily"),
@@ -101,6 +102,9 @@ const fieldInputs: Record<FieldKey, HTMLElement> = {
 };
 /** Header controls that can disappear or turn off while they have focus. */
 const headerControls: HTMLElement[] = [el.run, el.stop, el.save, el.delete, el.banner, el.bannerAction];
+/** The settings sections. Each one opens and closes with the button in its heading, and at most one is open. */
+const folds = [...document.querySelectorAll<HTMLElement>(".fold")];
+const foldPart = <T extends HTMLElement>(fold: HTMLElement, selector: string) => fold.querySelector(selector) as T;
 
 let page: PageState | undefined;
 let elapsedTimer: number | undefined;
@@ -136,6 +140,28 @@ function keepFocus(before: Element | null): void {
 function followToEnd(): void {
   if (!reading) el.output.scrollTop = el.output.scrollHeight;
 }
+
+/**
+ * Opens the settings section `id` and closes the others, or closes them all when `id` is undefined. A section that
+ * opens with an animation clips its content until the animation ends, so that nothing spills over the sections below.
+ */
+function openFold(id: string | undefined, animate: boolean): void {
+  for (const fold of folds) {
+    const open = fold.id === id;
+    if (fold.classList.contains("open") === open) continue;
+    const body = foldPart(fold, ".fold-body");
+    fold.classList.toggle("instant", !animate);
+    fold.classList.toggle("moving", open && animate && parseFloat(getComputedStyle(body).transitionDuration) > 0);
+    fold.classList.toggle("open", open);
+    foldPart(fold, ".fold-toggle").setAttribute("aria-expanded", String(open));
+    if (!animate) {
+      void body.offsetHeight;
+      fold.classList.remove("instant");
+    }
+  }
+}
+
+const openFoldId = () => folds.find((fold) => fold.classList.contains("open"))?.id;
 
 /** The numbers in the gutter beside the commands, one for each line. */
 const lineNumbers = (text: string) => Array.from({ length: text.split("\n").length }, (_, i) => i + 1).join("\n");
@@ -281,13 +307,22 @@ function renderErrors(p: PageState): void {
     if (message) fieldInputs[key].setAttribute("aria-invalid", "true");
     else fieldInputs[key].removeAttribute("aria-invalid");
   }
+  for (const fold of folds) {
+    const count = FIELD_ORDER.filter((key) => errors[key] && fold.contains(fieldInputs[key])).length;
+    setText(foldPart(fold, ".fold-errors"), count > 0 ? plural(count, "error") : "");
+  }
 }
 
-/** Focuses the first field with an error, which brings it into view. */
+/** Focuses the first field with an error, which opens its section and brings it into view. */
 function focusFirstError(p: PageState): void {
   const errors = visibleErrors(p);
   const first = FIELD_ORDER.find((key) => errors[key]);
   const target = first === "days" ? dayBoxes.find((box) => !box.disabled) : first ? fieldInputs[first] : undefined;
+  const fold = target?.closest<HTMLElement>(".fold");
+  if (fold && fold.id !== openFoldId()) {
+    openFold(fold.id, true);
+    persist(p);
+  }
   target?.focus();
 }
 
@@ -345,6 +380,7 @@ function render(p: PageState): void {
   el.cmdHelp.hidden = !cmd;
   el.commandsText.setAttribute("aria-describedby", cmd ? "commandsText-help commandsText-cmd-help commandsText-error" : "commandsText-help commandsText-error");
   el.scheduleDetails.hidden = !d.scheduleEnabled;
+  el.scheduleOff.hidden = d.scheduleEnabled;
   if (el.scheduleDetails.hidden && el.scheduleDetails.contains(focused)) el.scheduleEnabled.focus();
   el.every.disabled = el.unit.disabled = d.scheduleKind !== "interval";
   el.time.disabled = d.scheduleKind !== "daily";
@@ -358,7 +394,7 @@ function render(p: PageState): void {
 function persist(p: PageState): void {
   const { id, isNew, draft, savedDraft, since, revision, deleted, conflict } = p;
   const scroll = Object.fromEntries(Object.entries(scrollers).map(([key, node]) => [key, node.scrollTop]));
-  vscode.setState({ id, isNew, draft, savedDraft, since, revision, deleted, conflict, scroll, reading });
+  vscode.setState({ id, isNew, draft, savedDraft, since, revision, deleted, conflict, scroll, reading, open: openFoldId() });
 }
 
 /** Tells the host about the current draft and keeps it for a reload. */
@@ -413,6 +449,7 @@ function init(message: InitMessage): void {
   setOutput(page, message.output);
   render(page);
   const saved = vscode.getState();
+  openFold(saved?.open, false);
   reading = saved?.reading?.run === message.run?.startedAt ? saved?.reading : undefined;
   for (const [key, node] of Object.entries(scrollers)) node.scrollTop = saved?.scroll?.[key] ?? 0;
   el.output.scrollTop = reading?.top ?? el.output.scrollHeight;
@@ -571,6 +608,21 @@ el.run.addEventListener("click", () => {
 });
 el.stop.addEventListener("click", () => {
   if (!isBusy(el.stop)) vscode.postMessage({ type: "stop" });
+});
+for (const fold of folds) {
+  const body = foldPart(fold, ".fold-body");
+  const settled = (event: TransitionEvent) => {
+    if (event.target === body && event.propertyName === "grid-template-rows") fold.classList.remove("moving");
+  };
+  body.addEventListener("transitionend", settled);
+  body.addEventListener("transitioncancel", settled);
+  foldPart(fold, ".fold-toggle").addEventListener("click", () => {
+    openFold(fold.id === openFoldId() ? undefined : fold.id, true);
+    if (page) persist(page);
+  });
+}
+el.scheduleEnabled.addEventListener("change", () => {
+  if (el.scheduleEnabled.checked) openFold("schedule", true);
 });
 el.save.addEventListener("click", () => page && save(page));
 el.delete.addEventListener("click", () => vscode.postMessage({ type: "delete" }));

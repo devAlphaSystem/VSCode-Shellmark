@@ -525,6 +525,8 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     const icon = (shape: string) => `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">${shape}</svg>`;
     /** An info icon whose longer explanation shows on hover or keyboard focus. The text stays in the page for screen readers. */
     const info = (id: string, label: string, text: string) => `<button type="button" class="info" aria-label="${label}" aria-describedby="${id}">${icon('<path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0z"/><path d="M7.5 7h1v4h-1zM7.5 4.8h1V6h-1z"/>')}</button>\n          <span id="${id}" role="tooltip" class="tip">${text}</span>`;
+    /** The heading of a settings section: a button that opens and closes it, and the number of errors while it is closed. */
+    const foldToggle = (id: string, title: string) => `<h2><button type="button" class="fold-toggle" aria-expanded="false" aria-controls="${id}-body">${icon('<path d="M10.072 8.024 5.715 3.667l.618-.62L11 7.716v.618L6.333 13l-.618-.619z"/>')}<span id="${id}-heading">${title}</span><span class="fold-errors"></span></button></h2>`;
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -577,8 +579,11 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       </section>
     </div>
     <div id="settings" class="pane">
-      <section aria-labelledby="how-heading">
-        <h2 id="how-heading">How it runs</h2>
+      <section id="how" class="fold" aria-labelledby="how-heading">
+        <div class="head">
+          ${foldToggle("how", "How it runs")}
+        </div>
+        <div id="how-body" class="fold-body"><div class="fold-inner">
         <div class="field">
           <label for="shell">Shell</label>
           <select id="shell"></select>
@@ -598,12 +603,15 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
           <input type="text" id="timeLimit" inputmode="numeric" aria-describedby="timeLimit-help timeLimit-error">
           <p id="timeLimit-error" class="error" hidden></p>
         </div>
+        </div></div>
       </section>
-      <section aria-labelledby="schedule-heading">
+      <section id="schedule" class="fold" aria-labelledby="schedule-heading">
         <div class="head">
-          <h2 id="schedule-heading">Schedule</h2>
+          ${foldToggle("schedule", "Schedule")}
           <input type="checkbox" role="switch" id="scheduleEnabled" aria-label="Run on a schedule" title="Run on a schedule">
         </div>
+        <div id="schedule-body" class="fold-body"><div class="fold-inner">
+        <p id="schedule-off" class="help">Turn on the switch to run this command on a schedule.</p>
         <div id="schedule-details" class="schedule" hidden>
           <div>
             <div class="row">
@@ -634,12 +642,14 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
           </div>
           <p id="schedule-next" class="help"></p>
         </div>
+        </div></div>
       </section>
-      <section aria-labelledby="finish-heading">
-        <div class="tip-row">
-          <h2 id="finish-heading">When the run finishes</h2>
+      <section id="finish" class="fold" aria-labelledby="finish-heading">
+        <div class="head tip-row">
+          ${foldToggle("finish", "When the run finishes")}
           ${info("failure-help", "About failed runs", "A run fails when a line exits with a non-zero code, the shell cannot start, or the time limit is reached. Stopping a run yourself triggers neither, but Ctrl+C in a PowerShell or Command Prompt terminal can count as a failure.")}
         </div>
+        <div id="finish-body" class="fold-body"><div class="fold-inner">
         <table class="outcomes" aria-labelledby="finish-heading" aria-describedby="failure-help">
           <thead>
             <tr><td></td><th scope="col">VS Code notification</th><th scope="col">System notification</th><th scope="col">Sound</th></tr>
@@ -649,6 +659,7 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
             <tr>${outcome("onFailure", "Failure", "failure")}</tr>
           </tbody>
         </table>
+        </div></div>
       </section>
     </div>
   </main>

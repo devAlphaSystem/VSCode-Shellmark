@@ -20,8 +20,8 @@ VS Code or VS Code Insiders 1.149 or newer. PowerShell 7, bash and zsh must be i
 ## Install
 
 ```
-code --install-extension shellmark-0.1.0.vsix
-code-insiders --install-extension shellmark-0.1.0.vsix
+code --install-extension shellmark-0.3.0.vsix
+code-insiders --install-extension shellmark-0.3.0.vsix
 ```
 
 ## Quick start

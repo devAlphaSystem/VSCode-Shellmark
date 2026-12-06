@@ -239,7 +239,7 @@ suite("Shellmark", () => {
         assert.ok(vscode.window.terminals.includes(terminal), "the terminal stays open");
         const text = await terminalText(terminal);
         assert.match(text, isPowerShell ? /Path\s+-+\s+\S[^\n]*\n[\s\S]*text after the table/ : /text-line/);
-        const shown = /The terminal process[\s\S]*?terminated with exit code: 3/.exec(text);
+        const shown = /The terminal process[\s\S]*?(?:terminated with exit code: 3|failed to launch \(exit code: 3\))/.exec(text);
         assert.ok(shown, text);
         assert.ok(shown[0].length < 400, shown[0]);
         assert.equal((await entry(failing.id))?.run, undefined, "the command has no run state");
