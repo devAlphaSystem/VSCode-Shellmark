@@ -1,0 +1,14 @@
+node_modules/
+dist/
+out/
+.vscode-test/
+*.vsix
+
+# Operating system files and logs
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+
+# Interface patterns kept for the coding agent
+UI.md

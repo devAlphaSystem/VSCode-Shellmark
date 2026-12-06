@@ -1,0 +1,213 @@
+{
+  "name": "shellmark",
+  "displayName": "Shellmark",
+  "description": "Save shell commands, run them from the editor or from any folder, and run them on a schedule.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/devAlphaSystem/VSCode-Shellmark.git"
+  },
+  "bugs": {
+    "url": "https://github.com/devAlphaSystem/VSCode-Shellmark/issues"
+  },
+  "homepage": "https://github.com/devAlphaSystem/VSCode-Shellmark#readme",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1e1f29",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.149.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "shell",
+    "command",
+    "commands",
+    "scheduler",
+    "schedule",
+    "cron",
+    "task",
+    "terminal",
+    "automation",
+    "notification"
+  ],
+  "extensionKind": [
+    "ui",
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Run Saved Command Here is not available in Restricted Mode, because it runs a command inside a workspace folder."
+    },
+    "virtualWorkspaces": true
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:shellmark.editor"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "shellmark",
+          "title": "Shellmark",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "shellmark": [
+        {
+          "id": "shellmark.list",
+          "name": "Shellmark"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "shellmark.list",
+        "when": "shellmark.storeStatus == ready",
+        "contents": "Save shell commands here to run them from the editor or on a schedule.\n[New Command](command:shellmark.new)"
+      },
+      {
+        "view": "shellmark.list",
+        "when": "shellmark.storeStatus == unreadable",
+        "contents": "Shellmark could not read its data file. Open the file to fix it. The list reloads when the file changes.\n[Open Data File](command:shellmark.openDataFile)"
+      },
+      {
+        "view": "shellmark.list",
+        "when": "shellmark.storeStatus == newer",
+        "contents": "The data file was saved by a newer version of Shellmark. Update this extension to see and edit your commands."
+      }
+    ],
+    "commands": [
+      {
+        "command": "shellmark.new",
+        "title": "New Command",
+        "category": "Shellmark",
+        "icon": "$(add)"
+      },
+      {
+        "command": "shellmark.edit",
+        "title": "Edit",
+        "category": "Shellmark",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "shellmark.delete",
+        "title": "Delete",
+        "category": "Shellmark",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "shellmark.openDataFile",
+        "title": "Open Data File",
+        "category": "Shellmark"
+      },
+      {
+        "command": "shellmark.saveEditor",
+        "title": "Save Command",
+        "category": "Shellmark"
+      },
+      {
+        "command": "shellmark.runHere",
+        "title": "Run Saved Command Here...",
+        "category": "Shellmark"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "shellmark.edit",
+          "when": "false"
+        },
+        {
+          "command": "shellmark.delete",
+          "when": "false"
+        },
+        {
+          "command": "shellmark.saveEditor",
+          "when": "false"
+        },
+        {
+          "command": "shellmark.runHere",
+          "when": "false"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "shellmark.runHere",
+          "when": "isWorkspaceTrusted && resourceScheme == file",
+          "group": "navigation@30"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "shellmark.new",
+          "when": "view == shellmark.list",
+          "group": "navigation"
+        },
+        {
+          "command": "shellmark.openDataFile",
+          "when": "view == shellmark.list",
+          "group": "1_data"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "shellmark.edit",
+          "when": "view == shellmark.list && viewItem == command",
+          "group": "inline@1"
+        },
+        {
+          "command": "shellmark.delete",
+          "when": "view == shellmark.list && viewItem == command",
+          "group": "inline@2"
+        },
+        {
+          "command": "shellmark.edit",
+          "when": "view == shellmark.list && viewItem == command",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "shellmark.delete",
+          "when": "view == shellmark.list && viewItem == command",
+          "group": "2_delete@1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "shellmark.saveEditor",
+        "key": "ctrl+s",
+        "mac": "cmd+s",
+        "when": "activeWebviewPanelId == 'shellmark.editor'"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --target=node20 --external:vscode --outfile=dist/extension.js && esbuild src/webview/main.ts --bundle --platform=browser --format=iife --target=es2022 --outfile=dist/webview.js",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p src/webview",
+    "build:tests": "esbuild \"src/test/unit/*.ts\" --bundle --platform=node --format=cjs --target=node20 --alias:vscode=./src/test/unit/vscode.ts --outdir=out/unit && esbuild \"src/test/integration/*.ts\" --bundle --platform=node --format=cjs --target=node20 --external:vscode --outdir=out/integration",
+    "test:unit": "npm run build:tests && node --test \"out/unit/*.test.js\"",
+    "test:integration": "npm run build && npm run build:tests && vscode-test",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/vscode": "1.146.0",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  }
+}
