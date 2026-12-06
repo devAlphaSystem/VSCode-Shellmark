@@ -17,7 +17,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test:unit
         env:
-          SHELLMARK_TEST_SYSTEM_ALERTS: '1'
+          SHELLMARK_TEST_SYSTEM_ALERTS: "1"
       - run: xvfb-run -a npm run test:integration -- --label stable
         if: runner.os == 'Linux'
       - run: npm run test:integration -- --label stable

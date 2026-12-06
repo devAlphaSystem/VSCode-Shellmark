@@ -1,21 +1,15 @@
-import { type ChildProcess, spawn } from 'node:child_process';
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
-import { signedExitCode } from './format';
-import type { SavedCommand } from './model';
-import { buildInvocation, expandCwd, notFoundMessage, sanitizeEnv, windowsDir } from './shells';
-import { writeAtomic } from './store';
+import { type ChildProcess, spawn } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+import { signedExitCode } from "./format";
+import type { SavedCommand } from "./model";
+import { buildInvocation, expandCwd, notFoundMessage, sanitizeEnv, windowsDir } from "./shells";
+import { writeAtomic } from "./store";
 
-export type StopReason = 'user' | 'windowClosed';
+export type StopReason = "user" | "windowClosed";
 
-export type RunOutcome =
-  | { status: 'succeeded' }
-  | { status: 'failed'; reason: 'exitCode'; exitCode: number }
-  | { status: 'failed'; reason: 'signal'; signal: string }
-  | { status: 'failed'; reason: 'timeLimit'; minutes: number }
-  | { status: 'failed'; reason: 'startError'; message: string }
-  | { status: 'stopped'; reason: StopReason };
+export type RunOutcome = { status: "succeeded" } | { status: "failed"; reason: "exitCode"; exitCode: number } | { status: "failed"; reason: "signal"; signal: string } | { status: "failed"; reason: "timeLimit"; minutes: number } | { status: "failed"; reason: "startError"; message: string } | { status: "stopped"; reason: StopReason };
 
 export interface RunHandle {
   readonly output: string;
@@ -36,7 +30,7 @@ export interface RunOptions {
 
 const MAX_OUTPUT = 1_000_000;
 const KEPT_OUTPUT = 800_000;
-const TRUNCATED_NOTE = '[Shellmark] Earlier output was removed to keep the last 1 MB.\n';
+const TRUNCATED_NOTE = "[Shellmark] Earlier output was removed to keep the last 1 MB.\n";
 const DRAIN_MS = 500;
 const FLUSH_MS = 1000;
 const HEARTBEAT_MS = 30_000;
@@ -49,25 +43,25 @@ function groupAlive(pgid: number): boolean {
     process.kill(-pgid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 }
 
 /** Ends `pid` and everything it started. On macOS and Linux that is its process group, which can outlive the shell. */
 export async function killTree(pid: number, platform: NodeJS.Platform): Promise<void> {
-  if (platform === 'win32') {
+  if (platform === "win32") {
     await new Promise<void>((resolve) => {
-      const taskkill = spawn(path.win32.join(windowsDir(), 'System32', 'taskkill.exe'), ['/pid', String(pid), '/T', '/F'], {
+      const taskkill = spawn(path.win32.join(windowsDir(), "System32", "taskkill.exe"), ["/pid", String(pid), "/T", "/F"], {
         windowsHide: true,
-        stdio: 'ignore',
+        stdio: "ignore",
       });
-      taskkill.on('error', () => resolve());
-      taskkill.on('exit', () => resolve());
+      taskkill.on("error", () => resolve());
+      taskkill.on("exit", () => resolve());
     });
     return;
   }
   try {
-    process.kill(-pid, 'SIGTERM');
+    process.kill(-pid, "SIGTERM");
   } catch {
     return;
   }
@@ -75,10 +69,8 @@ export async function killTree(pid: number, platform: NodeJS.Platform): Promise<
   while (groupAlive(pid)) {
     if (Date.now() >= deadline) {
       try {
-        process.kill(-pid, 'SIGKILL');
-      } catch {
-        // The group ended meanwhile.
-      }
+        process.kill(-pid, "SIGKILL");
+      } catch {}
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, GROUP_POLL_MS));
@@ -90,7 +82,7 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
   const env = options.env ?? process.env;
   const home = options.home ?? os.homedir();
   const listeners: ((text: string) => void)[] = [];
-  let output = '';
+  let output = "";
   let outputChanged = false;
   let child: ChildProcess | undefined;
   let hasExited = false;
@@ -105,7 +97,6 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
     for (const listener of listeners) listener(text);
   };
 
-  // Flushes run one after another, so an older write never lands after a newer one.
   let flushing = Promise.resolve();
   const flush = () => {
     flushing = flushing.then(async () => {
@@ -120,14 +111,14 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
 
   const execute = async (): Promise<RunOutcome> => {
     await fs.mkdir(path.dirname(options.logFile), { recursive: true, mode: 0o700 });
-    await writeAtomic(options.logFile, '');
+    await writeAtomic(options.logFile, "");
     const cwd = expandCwd(cmd.cwd, home, platform);
     const isFolder = await fs.stat(cwd).then(
       (stat) => stat.isDirectory(),
       () => false,
     );
-    if (!isFolder) return { status: 'failed', reason: 'startError', message: `The working directory ${cwd} does not exist.` };
-    if (stopReason) return { status: 'stopped', reason: stopReason };
+    if (!isFolder) return { status: "failed", reason: "startError", message: `The working directory ${cwd} does not exist.` };
+    if (stopReason) return { status: "stopped", reason: stopReason };
 
     const invocation = buildInvocation(cmd.shell, cmd.lines, sanitizeEnv(env));
     try {
@@ -135,8 +126,8 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
         let settled = false;
         let exit: { code: number | null; signal: NodeJS.Signals | null } | undefined;
         let startError: NodeJS.ErrnoException | undefined;
-        const stdoutDecoder = new TextDecoder('utf-8');
-        const stderrDecoder = new TextDecoder('utf-8');
+        const stdoutDecoder = new TextDecoder("utf-8");
+        const stderrDecoder = new TextDecoder("utf-8");
         const timers: NodeJS.Timeout[] = [];
 
         const finish = () => {
@@ -150,39 +141,38 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
         };
 
         const outcome = (): RunOutcome => {
-          if (stopReason) return { status: 'stopped', reason: stopReason };
-          if (timedOut) return { status: 'failed', reason: 'timeLimit', minutes: cmd.timeLimitMinutes ?? 0 };
+          if (stopReason) return { status: "stopped", reason: stopReason };
+          if (timedOut) return { status: "failed", reason: "timeLimit", minutes: cmd.timeLimitMinutes ?? 0 };
           if (startError) {
-            const message = startError.code === 'ENOENT' ? notFoundMessage(cmd.shell) : startError.message;
-            return { status: 'failed', reason: 'startError', message };
+            const message = startError.code === "ENOENT" ? notFoundMessage(cmd.shell) : startError.message;
+            return { status: "failed", reason: "startError", message };
           }
-          if (exit?.code === 0) return { status: 'succeeded' };
-          if (exit && exit.code !== null) return { status: 'failed', reason: 'exitCode', exitCode: signedExitCode(exit.code) };
-          return { status: 'failed', reason: 'signal', signal: exit?.signal ?? 'an unknown signal' };
+          if (exit?.code === 0) return { status: "succeeded" };
+          if (exit && exit.code !== null) return { status: "failed", reason: "exitCode", exitCode: signedExitCode(exit.code) };
+          return { status: "failed", reason: "signal", signal: exit?.signal ?? "an unknown signal" };
         };
 
         child = spawn(invocation.file, invocation.args, {
           cwd,
           env: invocation.env,
-          stdio: ['ignore', 'pipe', 'pipe'],
+          stdio: ["ignore", "pipe", "pipe"],
           windowsHide: true,
-          detached: platform !== 'win32',
+          detached: platform !== "win32",
           windowsVerbatimArguments: invocation.windowsVerbatimArguments,
         });
-        child.stdout?.on('data', (chunk: Buffer) => append(stdoutDecoder.decode(chunk, { stream: true })));
-        child.stderr?.on('data', (chunk: Buffer) => append(stderrDecoder.decode(chunk, { stream: true })));
-        child.on('error', (error: NodeJS.ErrnoException) => {
+        child.stdout?.on("data", (chunk: Buffer) => append(stdoutDecoder.decode(chunk, { stream: true })));
+        child.stderr?.on("data", (chunk: Buffer) => append(stderrDecoder.decode(chunk, { stream: true })));
+        child.on("error", (error: NodeJS.ErrnoException) => {
           startError = error;
           hasExited = true;
           finish();
         });
-        child.on('exit', (code, signal) => {
+        child.on("exit", (code, signal) => {
           exit = { code, signal };
           hasExited = true;
-          // A background process can keep the output pipes open after the shell exits.
           timers.push(setTimeout(finish, DRAIN_MS));
         });
-        child.on('close', finish);
+        child.on("close", finish);
 
         const limitMs = options.timeLimitMs ?? (cmd.timeLimitMinutes === null ? undefined : cmd.timeLimitMinutes * 60_000);
         if (limitMs !== undefined) {
@@ -207,7 +197,7 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
   }, HEARTBEAT_MS);
 
   const done = execute()
-    .catch((error: Error): RunOutcome => ({ status: 'failed', reason: 'startError', message: error.message }))
+    .catch((error: Error): RunOutcome => ({ status: "failed", reason: "startError", message: error.message }))
     .then(async (result) => {
       clearInterval(flushTimer);
       clearInterval(heartbeatTimer);
@@ -224,7 +214,6 @@ export function startRun(cmd: SavedCommand, options: RunOptions): RunHandle {
       listeners.push(listener);
     },
     async stop(reason) {
-      // A second request while stopping only waits for the first one.
       if (hasExited || stopReason) {
         await done;
         return;

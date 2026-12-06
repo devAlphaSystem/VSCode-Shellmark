@@ -1,6 +1,3 @@
-// A stand-in for the parts of the VS Code API that the command pages and terminal runs use, so unit tests can drive
-// `EditorManager` and `TerminalRuns`. The unit test build resolves `vscode` to this file.
-
 type Listener<T> = (value: T) => void;
 
 class Emitter<T> {
@@ -21,7 +18,7 @@ class Emitter<T> {
 }
 
 export class Uri {
-  readonly scheme = 'file';
+  readonly scheme = "file";
 
   private constructor(readonly fsPath: string) {}
 
@@ -30,7 +27,7 @@ export class Uri {
   }
 
   static joinPath(base: Uri, ...parts: string[]): Uri {
-    return new Uri([base.fsPath, ...parts].join('/'));
+    return new Uri([base.fsPath, ...parts].join("/"));
   }
 
   toString(): string {
@@ -54,8 +51,8 @@ export class FakePanel {
   readonly onDidDispose = this.closed.event;
   readonly webview = {
     options: {},
-    html: '',
-    cspSource: 'stub:',
+    html: "",
+    cspSource: "stub:",
     asWebviewUri: (uri: Uri) => uri,
     onDidReceiveMessage: this.received.event,
     postMessage: async (message: Posted) => {

@@ -1,24 +1,10 @@
-import { randomUUID } from 'node:crypto';
-import { EventEmitter } from 'node:events';
-import { existsSync, renameSync } from 'node:fs';
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
-import {
-  type CommandDraft,
-  type CommandsFile,
-  type FieldErrors,
-  type SavedCommand,
-  type StateEntry,
-  type StateFile,
-  type StoreStatus,
-  type StoredVersion,
-  isObject,
-  parseCommandsFile,
-  sameVersion,
-  scheduleChanged,
-  validateDraft,
-} from './model';
+import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
+import { existsSync, renameSync } from "node:fs";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
+import { type CommandDraft, type CommandsFile, type FieldErrors, type SavedCommand, type StateEntry, type StateFile, type StoreStatus, type StoredVersion, isObject, parseCommandsFile, sameVersion, scheduleChanged, validateDraft } from "./model";
 
 export interface Snapshot {
   status: StoreStatus;
@@ -27,25 +13,20 @@ export interface Snapshot {
   state: StateFile;
 }
 
-export type SaveResult =
-  | { ok: true; command: SavedCommand }
-  | { ok: false; errors: FieldErrors }
-  | { ok: false; conflict: 'changed'; revision: number }
-  | { ok: false; conflict: 'deleted' }
-  | { ok: false; message: string };
+export type SaveResult = { ok: true; command: SavedCommand } | { ok: false; errors: FieldErrors } | { ok: false; conflict: "changed"; revision: number } | { ok: false; conflict: "deleted" } | { ok: false; message: string };
 
 const LOCK_STALE_MS = 10_000;
 const LOCK_TIMEOUT_MS = 15_000;
 const RENAME_RETRIES = 20;
-const RUN_STATUSES = ['running', 'succeeded', 'failed', 'stopped'];
-export const CANNOT_SAVE = 'The data file cannot be read, so changes cannot be saved.';
+const RUN_STATUSES = ["running", "succeeded", "failed", "stopped"];
+export const CANNOT_SAVE = "The data file cannot be read, so changes cannot be saved.";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const errorCode = (error: unknown) => (error as NodeJS.ErrnoException).code;
 
-const DATA_DIR_NAME = '.shellmark';
+const DATA_DIR_NAME = ".shellmark";
 /** The folder the extension used before it was named Shellmark. */
-const OLD_DATA_DIR_NAME = '.vscode-saved-commands';
+const OLD_DATA_DIR_NAME = ".vscode-saved-commands";
 
 /**
  * The folder with the commands: `SHELLMARK_DATA_DIR`, or `.shellmark` in the home folder. A folder from before the
@@ -60,7 +41,6 @@ export function dataDirFromEnv(env: NodeJS.ProcessEnv = process.env, home: strin
     renameSync(old, dir);
     return dir;
   } catch {
-    // Another window may have moved it first. Otherwise the old folder is in use or cannot be renamed.
     return existsSync(dir) ? dir : old;
   }
 }
@@ -75,7 +55,7 @@ export async function writeAtomic(file: string, text: string): Promise<void> {
       return;
     } catch (error) {
       const code = errorCode(error);
-      if (attempt < RENAME_RETRIES && (code === 'EPERM' || code === 'EACCES' || code === 'EBUSY')) {
+      if (attempt < RENAME_RETRIES && (code === "EPERM" || code === "EACCES" || code === "EBUSY")) {
         await sleep(10 + attempt * 5);
         continue;
       }
@@ -89,7 +69,7 @@ export async function writeAtomic(file: string, text: string): Promise<void> {
  * Whether the lock directory is held by someone else. On Windows, a lock directory that another process is still
  * removing can be neither created nor opened for a moment, which shows as EPERM.
  */
-const lockBusy = (error: unknown) => errorCode(error) === 'EEXIST' || (process.platform === 'win32' && errorCode(error) === 'EPERM');
+const lockBusy = (error: unknown) => errorCode(error) === "EEXIST" || (process.platform === "win32" && errorCode(error) === "EPERM");
 
 /**
  * Removes a lock left by a process that died. Two waiters can both see the old lock, and by the time the second one
@@ -101,7 +81,7 @@ export async function breakStaleLock(lockDir: string): Promise<void> {
   try {
     await fs.rename(lockDir, claimed);
   } catch (error) {
-    if (errorCode(error) === 'ENOENT' || lockBusy(error)) return;
+    if (errorCode(error) === "ENOENT" || lockBusy(error)) return;
     throw error;
   }
   const stat = await fs.stat(claimed);
@@ -120,13 +100,7 @@ function isStateEntry(value: unknown): value is StateEntry {
   if (value.lastOccurrence !== undefined && !Number.isFinite(value.lastOccurrence)) return false;
   if (value.run === undefined) return true;
   const run = value.run;
-  return (
-    isObject(run) &&
-    RUN_STATUSES.includes(run.status as string) &&
-    (run.trigger === 'manual' || run.trigger === 'schedule') &&
-    Number.isFinite(run.startedAt) &&
-    Number.isInteger(run.ownerPid)
-  );
+  return isObject(run) && RUN_STATUSES.includes(run.status as string) && (run.trigger === "manual" || run.trigger === "schedule") && Number.isFinite(run.startedAt) && Number.isInteger(run.ownerPid);
 }
 
 /** Runtime state only: anything that does not parse is treated as empty and rewritten on the next locked write. */
@@ -147,9 +121,9 @@ export function parseStateFile(text: string): StateFile {
 
 async function readText(file: string): Promise<string | undefined> {
   try {
-    return await fs.readFile(file, 'utf8');
+    return await fs.readFile(file, "utf8");
   } catch (error) {
-    if (errorCode(error) === 'ENOENT') return undefined;
+    if (errorCode(error) === "ENOENT") return undefined;
     throw error;
   }
 }
@@ -160,7 +134,7 @@ async function statKey(file: string): Promise<string> {
     const stat = await fs.stat(file);
     return `${stat.mtimeMs}:${stat.size}:${stat.ino}`;
   } catch (error) {
-    return errorCode(error) === 'ENOENT' ? 'missing' : `error:${errorCode(error)}`;
+    return errorCode(error) === "ENOENT" ? "missing" : `error:${errorCode(error)}`;
   }
 }
 
@@ -169,8 +143,8 @@ export class Store extends EventEmitter {
   readonly stateFile: string;
   private readonly lockDir: string;
   private readonly runsDir: string;
-  snapshot: Snapshot = { status: 'ready', commands: [], state: emptyState() };
-  private fileKeys = '';
+  snapshot: Snapshot = { status: "ready", commands: [], state: emptyState() };
+  private fileKeys = "";
   private lockQueue: Promise<unknown> = Promise.resolve();
   private refreshQueue: Promise<unknown> = Promise.resolve();
 
@@ -179,10 +153,10 @@ export class Store extends EventEmitter {
     private readonly platform: string = process.platform,
   ) {
     super();
-    this.commandsFile = path.join(dataDir, 'commands.json');
-    this.stateFile = path.join(dataDir, 'state.json');
-    this.lockDir = path.join(dataDir, 'lock');
-    this.runsDir = path.join(dataDir, 'runs');
+    this.commandsFile = path.join(dataDir, "commands.json");
+    this.stateFile = path.join(dataDir, "state.json");
+    this.lockDir = path.join(dataDir, "lock");
+    this.runsDir = path.join(dataDir, "runs");
   }
 
   logPath(id: string): string {
@@ -197,11 +171,11 @@ export class Store extends EventEmitter {
   }
 
   private async load(): Promise<boolean> {
-    const keys = (await Promise.all([statKey(this.commandsFile), statKey(this.stateFile)])).join('|');
+    const keys = (await Promise.all([statKey(this.commandsFile), statKey(this.stateFile)])).join("|");
     if (keys === this.fileKeys) return false;
     this.snapshot = await this.readAll();
     this.fileKeys = keys;
-    this.emit('change');
+    this.emit("change");
     return true;
   }
 
@@ -214,15 +188,15 @@ export class Store extends EventEmitter {
       readText(this.stateFile),
     ]);
     const state = stateText === undefined ? emptyState() : parseStateFile(stateText);
-    if ('error' in commandsRead) return { status: 'unreadable', reason: commandsRead.error.message, commands: [], state };
+    if ("error" in commandsRead) return { status: "unreadable", reason: commandsRead.error.message, commands: [], state };
     const commandsText = commandsRead.text;
-    if (commandsText === undefined) return { status: 'ready', commands: [], state };
+    if (commandsText === undefined) return { status: "ready", commands: [], state };
     const parsed = parseCommandsFile(commandsText, this.platform);
-    if (parsed.status === 'ready') return { status: 'ready', commands: parsed.file.commands, state };
-    if (parsed.status === 'newer') {
-      return { status: 'newer', reason: 'it was saved by a newer version of Shellmark.', commands: [], state };
+    if (parsed.status === "ready") return { status: "ready", commands: parsed.file.commands, state };
+    if (parsed.status === "newer") {
+      return { status: "newer", reason: "it was saved by a newer version of Shellmark.", commands: [], state };
     }
-    return { status: 'unreadable', reason: parsed.reason, commands: [], state };
+    return { status: "unreadable", reason: parsed.reason, commands: [], state };
   }
 
   /**
@@ -236,11 +210,11 @@ export class Store extends EventEmitter {
     try {
       return await this.withLock(async (): Promise<SaveResult> => {
         const current = await this.readAll();
-        if (current.status !== 'ready') return { ok: false, message: CANNOT_SAVE };
+        if (current.status !== "ready") return { ok: false, message: CANNOT_SAVE };
         const index = current.commands.findIndex((c) => c.id === id);
         const old = index === -1 ? undefined : current.commands[index];
-        if (base && base.revision !== null && !old) return { ok: false, conflict: 'deleted' };
-        if (old && !(base && sameVersion(base, old))) return { ok: false, conflict: 'changed', revision: old.revision };
+        if (base && base.revision !== null && !old) return { ok: false, conflict: "deleted" };
+        if (old && !(base && sameVersion(base, old))) return { ok: false, conflict: "changed", revision: old.revision };
         const since = old && !scheduleChanged(old.schedule, checked.fields.schedule) ? old.schedule.since : now;
         const command: SavedCommand = {
           id,
@@ -263,7 +237,7 @@ export class Store extends EventEmitter {
     try {
       await this.withLock(async () => {
         const current = await this.readAll();
-        if (current.status !== 'ready') throw new Error(CANNOT_SAVE);
+        if (current.status !== "ready") throw new Error(CANNOT_SAVE);
         const commands = current.commands.filter((c) => c.id !== id);
         if (commands.length !== current.commands.length) {
           await writeAtomic(this.commandsFile, serialize({ version: 1, commands }));
@@ -289,7 +263,7 @@ export class Store extends EventEmitter {
         const current = await this.readAll();
         const before = JSON.stringify(current.state);
         const result = fn(current.state, current.commands);
-        if (current.status === 'ready') {
+        if (current.status === "ready") {
           for (const id of Object.keys(current.state.commands)) {
             if (!current.commands.some((c) => c.id === id)) delete current.state.commands[id];
           }
@@ -335,13 +309,11 @@ export class Store extends EventEmitter {
         const stat = await fs.stat(this.lockDir);
         if (Date.now() - stat.mtimeMs > LOCK_STALE_MS) await breakStaleLock(this.lockDir);
       } catch (error) {
-        // ENOENT: the lock is gone, and the next attempt takes it.
-        if (errorCode(error) !== 'ENOENT' && !lockBusy(error)) throw error;
+        if (errorCode(error) !== "ENOENT" && !lockBusy(error)) throw error;
       }
       if (Date.now() > deadline) {
-        // A folder that never lets the lock be created, for example because of its permissions, reports that.
-        if (errorCode(refused) !== 'EEXIST') throw refused;
-        throw new Error('Another window is holding the data lock. Try again.');
+        if (errorCode(refused) !== "EEXIST") throw refused;
+        throw new Error("Another window is holding the data lock. Try again.");
       }
       await sleep(10 + Math.random() * 30);
     }

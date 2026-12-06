@@ -1,34 +1,14 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as vscode from 'vscode';
-import type {
-  HostMessage,
-  InitMessage,
-  PersistedState,
-  RunView,
-  SaveResultMessage,
-  UpdateMessage,
-  WebviewMessage,
-} from './messages';
-import {
-  type CommandDraft,
-  type PageCopy,
-  type SavedCommand,
-  type StoreStatus,
-  defaultDraft,
-  followStored,
-  isDraft,
-  isObject,
-  sameDraft,
-  shellsFor,
-  toDraft,
-} from './model';
-import type { RunController } from './runs';
-import type { SaveResult, Store } from './store';
+import { randomBytes, randomUUID } from "node:crypto";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as vscode from "vscode";
+import type { HostMessage, InitMessage, PersistedState, RunView, SaveResultMessage, UpdateMessage, WebviewMessage } from "./messages";
+import { type CommandDraft, type PageCopy, type SavedCommand, type StoreStatus, defaultDraft, followStored, isDraft, isObject, sameDraft, shellsFor, toDraft } from "./model";
+import type { RunController } from "./runs";
+import type { SaveResult, Store } from "./store";
 
-const VIEW_TYPE = 'shellmark.editor';
-const NEW_TITLE = 'New command';
+const VIEW_TYPE = "shellmark.editor";
+const NEW_TITLE = "New command";
 const OUTPUT_THROTTLE_MS = 250;
 
 type PageState = PersistedState & {
@@ -68,27 +48,27 @@ const isDirty = (page: PageCopy) => !sameDraft(page.draft, page.savedDraft);
 
 /** A refused save in words, for a prompt that asks again because the page cannot be reopened. */
 function refusalText(refused: SaveResultMessage): string {
-  if (refused.conflict === 'changed') return 'This command was changed in another window. Save again to replace that version with yours.';
-  if (refused.conflict === 'deleted') return 'This command was deleted in another window. Save to keep it.';
-  return `Could not save: ${refused.message ?? Object.values(refused.errors ?? {}).join(' ')}`;
+  if (refused.conflict === "changed") return "This command was changed in another window. Save again to replace that version with yours.";
+  if (refused.conflict === "deleted") return "This command was deleted in another window. Save to keep it.";
+  return `Could not save: ${refused.message ?? Object.values(refused.errors ?? {}).join(" ")}`;
 }
 
 function parseMessage(raw: unknown): WebviewMessage | undefined {
   if (!isObject(raw)) return undefined;
   switch (raw.type) {
-    case 'ready':
-    case 'run':
-    case 'stop':
-    case 'delete':
-    case 'browse':
-    case 'discard':
-    case 'openDataFile':
+    case "ready":
+    case "run":
+    case "stop":
+    case "delete":
+    case "browse":
+    case "discard":
+    case "openDataFile":
       return { type: raw.type };
-    case 'draft':
+    case "draft":
       if (!isDraft(raw.draft) || (raw.conflict !== undefined && raw.conflict !== true)) return undefined;
-      return raw.conflict ? { type: 'draft', draft: raw.draft, conflict: true } : { type: 'draft', draft: raw.draft };
-    case 'save':
-      return isDraft(raw.draft) ? { type: 'save', draft: raw.draft } : undefined;
+      return raw.conflict ? { type: "draft", draft: raw.draft, conflict: true } : { type: "draft", draft: raw.draft };
+    case "save":
+      return isDraft(raw.draft) ? { type: "save", draft: raw.draft } : undefined;
     default:
       return undefined;
   }
@@ -97,8 +77,8 @@ function parseMessage(raw: unknown): WebviewMessage | undefined {
 function parsePersisted(raw: unknown): PersistedState | undefined {
   if (!isObject(raw)) return undefined;
   const { id, isNew, draft, savedDraft, since, revision, deleted, conflict } = raw;
-  if (typeof id !== 'string' || !id || typeof isNew !== 'boolean' || !isDraft(draft) || !isDraft(savedDraft)) return undefined;
-  if (!isSince(since) || !isRevision(revision) || typeof deleted !== 'boolean' || typeof conflict !== 'boolean') return undefined;
+  if (typeof id !== "string" || !id || typeof isNew !== "boolean" || !isDraft(draft) || !isDraft(savedDraft)) return undefined;
+  if (!isSince(since) || !isRevision(revision) || typeof deleted !== "boolean" || typeof conflict !== "boolean") return undefined;
   return { id, isNew, draft, savedDraft, since, revision, deleted, conflict };
 }
 
@@ -145,9 +125,8 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     this.open(id);
     const page = this.pages.get(id);
     if (!page) return;
-    // A hidden page is unloaded, so it gets the request once it has loaded again.
-    if (page.ready) this.post(page, { type: 'revealOutput' });
-    else page.afterInit.push({ type: 'revealOutput' });
+    if (page.ready) this.post(page, { type: "revealOutput" });
+    else page.afterInit.push({ type: "revealOutput" });
   }
 
   /**
@@ -162,15 +141,12 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       return;
     }
     const existing = this.pages.get(saved.id);
-    // A new command is not stored until it is saved, so only a stored one can be gone.
-    const gone = !saved.isNew && this.store.snapshot.status === 'ready' && !this.find(saved.id);
+    const gone = !saved.isNew && this.store.snapshot.status === "ready" && !this.find(saved.id);
     if (!isDirty(saved) && (existing || gone)) {
       panel.dispose();
       existing?.panel.reveal();
       return;
     }
-    // Unsaved changes are never dropped: the restored page takes the place of the other page, which closes as if the
-    // user had closed it.
     this.sync(this.attach(panel, { ...saved, conflictShown: false }));
     existing?.panel.dispose();
   }
@@ -178,7 +154,7 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
   /** Sends Ctrl+S or Cmd+S to the active page. */
   requestSave(): void {
     const page = [...this.pages.values()].find((p) => p.panel.active);
-    if (page) this.post(page, { type: 'requestSave' });
+    if (page) this.post(page, { type: "requestSave" });
   }
 
   /** Closes the page of a command this window just deleted. */
@@ -204,7 +180,7 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
   }
 
   private get roots(): vscode.Uri[] {
-    return [vscode.Uri.joinPath(this.extensionUri, 'dist'), vscode.Uri.joinPath(this.extensionUri, 'media')];
+    return [vscode.Uri.joinPath(this.extensionUri, "dist"), vscode.Uri.joinPath(this.extensionUri, "media")];
   }
 
   private createPanel(title: string): vscode.WebviewPanel {
@@ -222,9 +198,9 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       ready: false,
       saving: false,
       closedByDelete: false,
-      sentRun: '',
-      sentOutput: '',
-      logKey: '',
+      sentRun: "",
+      sentOutput: "",
+      logKey: "",
       deletionShown: false,
       afterInit: afterInit ? [afterInit] : [],
     };
@@ -238,7 +214,6 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       }
     });
     panel.onDidChangeViewState(() => {
-      // A hidden webview is unloaded; it sends 'ready' again when it is shown.
       if (!panel.visible) page.ready = false;
     });
     panel.onDidDispose(() => this.disposed(page));
@@ -247,50 +222,48 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
 
   private async handle(page: Page, message: WebviewMessage): Promise<void> {
     switch (message.type) {
-      case 'ready':
+      case "ready":
         page.ready = true;
         this.reconcile(page);
         this.post(page, this.initMessage(page));
         for (const after of page.afterInit.splice(0)) this.post(page, after);
         return;
-      case 'draft':
+      case "draft":
         page.draft = message.draft;
         if (message.conflict) Object.assign(page, { conflict: true, conflictShown: false });
         return;
-      case 'save':
+      case "save":
         return this.save(page, message.draft);
-      case 'run': {
+      case "run": {
         const result =
           page.isNew || isDirty(page) || page.deleted
-            ? 'missing'
+            ? "missing"
             : await this.controller.runManual(page.id).catch((error: Error) => {
                 void vscode.window.showErrorMessage(error.message);
-                return 'missing' as const;
+                return "missing" as const;
               });
-        // Every answer changes the page's run state, so its Run button is enabled again.
-        if (result === 'busy') this.post(page, { type: 'update', runRefused: true });
-        else if (result === 'missing') this.post(page, { type: 'update', run: this.runView(page.id) });
+        if (result === "busy") this.post(page, { type: "update", runRefused: true });
+        else if (result === "missing") this.post(page, { type: "update", run: this.runView(page.id) });
         return;
       }
-      case 'stop':
+      case "stop":
         return this.controller.stop(page.id);
-      case 'delete':
+      case "delete":
         if (await this.options.confirmDelete(page.id)) {
-          await vscode.commands.executeCommand('shellmark.list.focus');
+          await vscode.commands.executeCommand("shellmark.list.focus");
         } else {
-          // Keyboard focus goes back to the page, to its Delete button.
           page.panel.reveal(undefined, false);
-          this.post(page, { type: 'deleteCanceled' });
+          this.post(page, { type: "deleteCanceled" });
         }
         return;
-      case 'browse':
+      case "browse":
         return this.browse(page);
-      case 'discard':
+      case "discard":
         Object.assign(page, { draft: page.savedDraft, conflict: false, conflictShown: false });
-        this.post(page, { type: 'update', draft: page.savedDraft, since: page.since, revision: page.revision });
+        this.post(page, { type: "update", draft: page.savedDraft, since: page.since, revision: page.revision });
         return;
-      case 'openDataFile':
-        await vscode.commands.executeCommand('shellmark.openDataFile');
+      case "openDataFile":
+        await vscode.commands.executeCommand("shellmark.openDataFile");
         return;
     }
   }
@@ -299,7 +272,7 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     page.draft = draft;
     const unseen = this.unseenChange(page);
     if (unseen) {
-      this.post(page, { type: 'saveResult', ok: false, conflict: unseen });
+      this.post(page, { type: "saveResult", ok: false, conflict: unseen });
       return;
     }
     page.saving = true;
@@ -308,16 +281,14 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     if (result.ok) {
       const { command } = result;
       page.panel.title = command.title;
-      this.post(page, { type: 'saved', draft: page.savedDraft, since: command.schedule.since, revision: command.revision });
+      this.post(page, { type: "saved", draft: page.savedDraft, since: command.schedule.since, revision: command.revision });
     }
     this.sync(page);
-    // A hidden page drops the message, so the refusal must not count as shown.
     if (!result.ok && page.ready) this.post(page, this.refusal(page, result));
   }
 
   /** Saves the page's draft. When that works, the stored version becomes the page's saved copy. */
   private async write(page: Page): Promise<SaveResult> {
-    // A copy of the version the save was made from: the page can take in a newer one while the save waits for the lock.
     const { draft, savedDraft, since, revision } = page;
     let result: SaveResult;
     try {
@@ -337,7 +308,6 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
         since: command.schedule.since,
         revision: command.revision,
       });
-      // Typing that arrived while saving stays unsaved; the page reports it again after 'saved'.
       if (sameDraft(page.draft, draft)) page.draft = saved;
     }
     return result;
@@ -347,26 +317,24 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
    * A change elsewhere that the user has not seen: the first save after it is refused to show it, so it is never
    * replaced, or a deletion undone, by a single save.
    */
-  private unseenChange(page: Page): 'changed' | 'deleted' | undefined {
+  private unseenChange(page: Page): "changed" | "deleted" | undefined {
     if (page.deleted && !page.deletionShown) {
       page.deletionShown = true;
-      return 'deleted';
+      return "deleted";
     }
     if (!page.conflict || page.conflictShown) return undefined;
     page.conflictShown = true;
-    return 'changed';
+    return "changed";
   }
 
   /** Explains a refused save, once the page has taken in the stored version. */
   private refusal(page: Page, result: Exclude<SaveResult, { ok: true }>): SaveResultMessage {
-    const message: SaveResultMessage = { type: 'saveResult', ok: false };
-    if ('errors' in result) message.errors = result.errors;
-    if ('message' in result) message.message = result.message;
-    // When the other version equals the draft, there is nothing left to decide.
-    if ('conflict' in result && (result.conflict === 'deleted' || page.conflict)) {
+    const message: SaveResultMessage = { type: "saveResult", ok: false };
+    if ("errors" in result) message.errors = result.errors;
+    if ("message" in result) message.message = result.message;
+    if ("conflict" in result && (result.conflict === "deleted" || page.conflict)) {
       message.conflict = result.conflict;
-      // This refused save showed the change, so the next save replaces it.
-      if (result.conflict === 'changed') page.conflictShown = true;
+      if (result.conflict === "changed") page.conflictShown = true;
       else page.deletionShown = true;
     }
     return message;
@@ -377,16 +345,13 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       canSelectFolders: true,
       canSelectFiles: false,
       canSelectMany: false,
-      openLabel: 'Use Folder',
-      title: 'Working directory',
+      openLabel: "Use Folder",
+      title: "Working directory",
       defaultUri: vscode.Uri.file(os.homedir()),
     });
     const folder = picked?.[0];
     if (!folder) return;
-    this.post(
-      page,
-      folder.scheme === 'file' ? { type: 'folderPicked', path: folder.fsPath } : { type: 'folderPicked', error: 'Choose a folder on this computer.' },
-    );
+    this.post(page, folder.scheme === "file" ? { type: "folderPicked", path: folder.fsPath } : { type: "folderPicked", error: "Choose a folder on this computer." });
   }
 
   private disposed(page: Page): void {
@@ -398,27 +363,23 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
   /** `refused` says why the last answer did not save, when the page could not be reopened to show it. */
   private async askToSave(page: Page, refused?: SaveResultMessage): Promise<void> {
     const title = this.find(page.id)?.title ?? page.draft.title;
-    const question = page.isNew ? 'Save the new command?' : `Save changes to "${title}"?`;
-    const reasons = [
-      refused ? refusalText(refused) : '',
-      this.pages.has(page.id) ? 'Another page of this command is open, so these changes cannot be reopened.' : '',
-    ].filter(Boolean);
-    const detail = reasons.length > 0 ? reasons.join(' ') : 'You closed its page with unsaved changes.';
-    const choice = await vscode.window.showWarningMessage(question, { modal: true, detail }, 'Save', "Don't Save");
+    const question = page.isNew ? "Save the new command?" : `Save changes to "${title}"?`;
+    const reasons = [refused ? refusalText(refused) : "", this.pages.has(page.id) ? "Another page of this command is open, so these changes cannot be reopened." : ""].filter(Boolean);
+    const detail = reasons.length > 0 ? reasons.join(" ") : "You closed its page with unsaved changes.";
+    const choice = await vscode.window.showWarningMessage(question, { modal: true, detail }, "Save", "Don't Save");
     if (choice === "Don't Save") return;
-    if (choice !== 'Save') {
+    if (choice !== "Save") {
       this.reopen(page, refused);
       return;
     }
     const unseen = this.unseenChange(page);
     if (unseen) {
-      this.reopen(page, { type: 'saveResult', ok: false, conflict: unseen });
+      this.reopen(page, { type: "saveResult", ok: false, conflict: unseen });
       return;
     }
     const result = await this.write(page);
     if (result.ok) return;
     this.reconcile(page);
-    // The version saved elsewhere can equal the draft, which leaves nothing to save.
     if (isDirty(page)) this.reopen(page, this.refusal(page, result));
   }
 
@@ -459,12 +420,12 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     const run = this.runView(page.id);
     page.sentStatus = status;
     page.sentRun = JSON.stringify(run);
-    page.logKey = '';
+    page.logKey = "";
     page.sentOutput = this.controller.output(page.id) ?? this.readLog(page) ?? page.sentOutput;
     page.deletionShown = page.deleted;
     const { id, isNew, draft, savedDraft, since, revision, deleted, conflict } = page;
     return {
-      type: 'init',
+      type: "init",
       platform: this.options.platform,
       locale: this.options.locale,
       shells: shellsFor(this.options.platform),
@@ -487,19 +448,17 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
    * the webview. While the data file cannot be read, the page keeps what it had.
    */
   private reconcile(page: Page): UpdateMessage {
-    const update: UpdateMessage = { type: 'update' };
-    if (this.store.snapshot.status !== 'ready') return update;
+    const update: UpdateMessage = { type: "update" };
+    if (this.store.snapshot.status !== "ready") return update;
     const change = followStored(page, this.find(page.id));
-    if (change === 'deleted') {
+    if (change === "deleted") {
       Object.assign(update, { deleted: true, revision: null, since: null });
-      // A new deletion is shown before a save can bring the command back.
       page.deletionShown = false;
     }
-    if (change === 'refreshed' || change === 'conflict') {
+    if (change === "refreshed" || change === "conflict") {
       Object.assign(update, { draft: page.savedDraft, since: page.since, revision: page.revision, deleted: false });
     }
-    if (change === 'conflict') {
-      // A new change elsewhere is shown again before a save can replace it.
+    if (change === "conflict") {
       page.conflictShown = false;
       update.conflict = true;
     }
@@ -512,7 +471,6 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     const update = this.reconcile(page);
     const cmd = this.find(page.id);
     if (cmd && page.panel.title !== cmd.title) page.panel.title = cmd.title;
-    // A hidden page gets its whole state in 'init' when it is shown again.
     if (!page.ready) return;
     const { status } = this.store.snapshot;
     if (status !== page.sentStatus) {
@@ -535,47 +493,38 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
     const own = this.controller.output(page.id);
     let output = own;
     if (own === undefined) output = this.readLog(page);
-    else page.logKey = '';
+    else page.logKey = "";
     if (output === undefined || output === page.sentOutput) return;
     page.sentOutput = output;
-    this.post(page, { type: 'update', output });
+    this.post(page, { type: "update", output });
   }
 
   /** The log's text if it changed since the last read, otherwise undefined. */
   private readLog(page: Page): string | undefined {
     const file = this.store.logPath(page.id);
-    let key = 'missing';
+    let key = "missing";
     try {
       const stat = fs.statSync(file);
       key = `${stat.mtimeMs}:${stat.size}`;
-    } catch {
-      // No log yet.
-    }
+    } catch {}
     if (key === page.logKey) return undefined;
     page.logKey = key;
     try {
-      return fs.readFileSync(file, 'utf8');
+      return fs.readFileSync(file, "utf8");
     } catch {
-      return '';
+      return "";
     }
   }
 
   private html(webview: vscode.Webview): string {
-    const nonce = randomBytes(16).toString('base64');
-    const css = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'media', 'editor.css'));
-    const script = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview.js'));
+    const nonce = randomBytes(16).toString("base64");
+    const css = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "media", "editor.css"));
+    const script = webview.asWebviewUri(vscode.Uri.joinPath(this.extensionUri, "dist", "webview.js"));
     const day = (value: number, name: string) => `<label class="day"><input type="checkbox" value="${value}"><span>${name}</span></label>`;
-    const outcome = (group: string, name: string, when: string) =>
-      [
-        `<th scope="row">${name}</th>`,
-        `<td><input type="checkbox" id="${group}-vscodeNotification" aria-label="VS Code notification on ${when}"></td>`,
-        `<td><input type="checkbox" id="${group}-systemNotification" aria-label="System notification on ${when}"></td>`,
-        `<td><input type="checkbox" id="${group}-sound" aria-label="Sound on ${when}"></td>`,
-      ].join('');
+    const outcome = (group: string, name: string, when: string) => [`<th scope="row">${name}</th>`, `<td><input type="checkbox" id="${group}-vscodeNotification" aria-label="VS Code notification on ${when}"></td>`, `<td><input type="checkbox" id="${group}-systemNotification" aria-label="System notification on ${when}"></td>`, `<td><input type="checkbox" id="${group}-sound" aria-label="Sound on ${when}"></td>`].join("");
     const icon = (shape: string) => `<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">${shape}</svg>`;
     /** An info icon whose longer explanation shows on hover or keyboard focus. The text stays in the page for screen readers. */
-    const info = (id: string, label: string, text: string) =>
-      `<button type="button" class="info" aria-label="${label}" aria-describedby="${id}">${icon('<path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0z"/><path d="M7.5 7h1v4h-1zM7.5 4.8h1V6h-1z"/>')}</button>\n          <span id="${id}" role="tooltip" class="tip">${text}</span>`;
+    const info = (id: string, label: string, text: string) => `<button type="button" class="info" aria-label="${label}" aria-describedby="${id}">${icon('<path fill-rule="evenodd" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM2.5 8a5.5 5.5 0 1 1 11 0 5.5 5.5 0 0 1-11 0z"/><path d="M7.5 7h1v4h-1zM7.5 4.8h1V6h-1z"/>')}</button>\n          <span id="${id}" role="tooltip" class="tip">${text}</span>`;
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -639,7 +588,7 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
           <p id="cwd-help" class="help">Leave empty to use your home folder.</p>
           <div class="row">
             <input type="text" id="cwd" spellcheck="false" aria-describedby="cwd-help cwd-error">
-            <button type="button" id="browse" class="secondary">Browse…</button>
+            <button type="button" id="browse" class="secondary">Browse...</button>
           </div>
           <p id="cwd-error" class="error" hidden></p>
         </div>
@@ -674,14 +623,14 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
               <span>on</span>
             </div>
             <div id="days" class="days indent" role="group" aria-label="Days" aria-describedby="days-error">
-              ${[day(1, 'Mon'), day(2, 'Tue'), day(3, 'Wed'), day(4, 'Thu'), day(5, 'Fri'), day(6, 'Sat'), day(0, 'Sun')].join('\n              ')}
+              ${[day(1, "Mon"), day(2, "Tue"), day(3, "Wed"), day(4, "Thu"), day(5, "Fri"), day(6, "Sat"), day(0, "Sun")].join("\n              ")}
             </div>
             <p id="time-error" class="error indent" hidden></p>
             <p id="days-error" class="error indent" hidden></p>
           </div>
           <div class="tip-row">
             <label class="inline"><input type="checkbox" id="runMissed" aria-describedby="runMissed-help"> Run missed runs when an editor opens</label>
-            ${info('runMissed-help', 'About missed runs', 'A run is missed if no VS Code window is open, or the computer is asleep, at the scheduled time. If several runs were missed, the command runs once. When this is off, missed runs are skipped.')}
+            ${info("runMissed-help", "About missed runs", "A run is missed if no VS Code window is open, or the computer is asleep, at the scheduled time. If several runs were missed, the command runs once. When this is off, missed runs are skipped.")}
           </div>
           <p id="schedule-next" class="help"></p>
         </div>
@@ -689,15 +638,15 @@ export class EditorManager implements vscode.WebviewPanelSerializer {
       <section aria-labelledby="finish-heading">
         <div class="tip-row">
           <h2 id="finish-heading">When the run finishes</h2>
-          ${info('failure-help', 'About failed runs', 'A run fails when a line exits with a non-zero code, the shell cannot start, or the time limit is reached. Stopping a run yourself triggers neither, but Ctrl+C in a PowerShell or Command Prompt terminal can count as a failure.')}
+          ${info("failure-help", "About failed runs", "A run fails when a line exits with a non-zero code, the shell cannot start, or the time limit is reached. Stopping a run yourself triggers neither, but Ctrl+C in a PowerShell or Command Prompt terminal can count as a failure.")}
         </div>
         <table class="outcomes" aria-labelledby="finish-heading" aria-describedby="failure-help">
           <thead>
             <tr><td></td><th scope="col">VS Code notification</th><th scope="col">System notification</th><th scope="col">Sound</th></tr>
           </thead>
           <tbody>
-            <tr>${outcome('onSuccess', 'Success', 'success')}</tr>
-            <tr>${outcome('onFailure', 'Failure', 'failure')}</tr>
+            <tr>${outcome("onSuccess", "Success", "success")}</tr>
+            <tr>${outcome("onFailure", "Failure", "failure")}</tr>
           </tbody>
         </table>
       </section>

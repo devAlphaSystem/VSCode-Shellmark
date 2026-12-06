@@ -2,7 +2,6 @@
   display: none !important;
 }
 
-/* The controls take the colors of VS Code's Settings editor, which fall back to the plain input and checkbox colors. */
 :root {
   --input-background: var(--vscode-settings-textInputBackground, var(--vscode-input-background));
   --input-foreground: var(--vscode-settings-textInputForeground, var(--vscode-input-foreground));
@@ -18,7 +17,6 @@ body {
   height: 100%;
 }
 
-/* The header stays in place and the parts below it scroll on their own, so nothing above covers a focused control. */
 body {
   display: flex;
   flex-direction: column;
@@ -70,7 +68,6 @@ h2 {
   font-weight: 600;
 }
 
-/* The title looks like a heading until the pointer or focus is on it. Its text lines up with the content below. */
 #title {
   width: calc(100% + 14px);
   max-width: 40em;
@@ -98,7 +95,6 @@ h2 {
   align-items: center;
 }
 
-/* The title is on the left and the save state, the Run hint and the buttons on the right. They wrap onto two lines when the editor is narrow. */
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -136,7 +132,7 @@ button svg {
   fill: currentColor;
 }
 
-button:hover:not(:disabled, [aria-disabled='true']) {
+button:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--vscode-button-hoverBackground);
 }
 
@@ -146,13 +142,12 @@ button.secondary {
   background: var(--vscode-button-secondaryBackground);
 }
 
-button.secondary:hover:not(:disabled, [aria-disabled='true']) {
+button.secondary:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--vscode-button-secondaryHoverBackground);
 }
 
-/* aria-disabled marks a button that is busy for a moment; unlike disabled, it keeps keyboard focus. */
 button:disabled,
-button[aria-disabled='true'] {
+button[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }
@@ -162,7 +157,6 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Run and Stop take each other's place. At one width, the buttons after them stay put. */
 #run,
 #stop {
   min-width: 6em;
@@ -172,7 +166,6 @@ button:focus-visible {
   display: none;
 }
 
-/* A heading with a control at the right end of its line. */
 .head {
   display: flex;
   gap: 8px;
@@ -184,7 +177,6 @@ button:focus-visible {
   margin: 0;
 }
 
-/* A longer explanation sits behind an info icon and shows on hover or keyboard focus, over the row below it. */
 .tip-row {
   position: relative;
   display: flex;
@@ -255,7 +247,6 @@ button.info:hover {
   outline-offset: 2px;
 }
 
-/* A wide editor has two columns that scroll on their own: the commands and their last run, and the settings. */
 main {
   flex: 1 1 auto;
   min-height: 0;
@@ -306,7 +297,6 @@ main {
   width: 100%;
 }
 
-/* The fields of a row share the width that is left. */
 .row #cwd {
   flex: 1 1 160px;
   min-width: 0;
@@ -322,8 +312,8 @@ main {
   min-width: 0;
 }
 
-input[type='text'],
-input[type='time'],
+input[type="text"],
+input[type="time"],
 select {
   box-sizing: border-box;
   min-height: 26px;
@@ -347,8 +337,6 @@ select:focus {
   outline-offset: -1px;
 }
 
-/* The commands look like a small editor: a line number for each step, in the editor's font. The box grows with its lines up
-   to 40% of the height, then the box scrolls, so the line numbers move with the lines. */
 .code {
   display: flex;
   align-items: flex-start;
@@ -395,9 +383,8 @@ select:focus {
   background: transparent;
 }
 
-/* A box or a round button that VS Code would draw, with the check mark and dot drawn in the theme's colors. */
-input[type='checkbox'],
-input[type='radio'] {
+input[type="checkbox"],
+input[type="radio"] {
   appearance: none;
   display: inline-grid;
   place-content: center;
@@ -413,17 +400,17 @@ input[type='radio'] {
   cursor: pointer;
 }
 
-input[type='radio'] {
+input[type="radio"] {
   border-radius: 50%;
 }
 
-input[type='checkbox']::before,
-input[type='radio']::before {
-  content: '';
+input[type="checkbox"]::before,
+input[type="radio"]::before {
+  content: "";
   visibility: hidden;
 }
 
-input[type='checkbox']::before {
+input[type="checkbox"]::before {
   width: 9px;
   height: 4px;
   border: solid currentColor;
@@ -431,7 +418,7 @@ input[type='checkbox']::before {
   transform: translateY(-1px) rotate(-45deg);
 }
 
-input[type='radio']::before {
+input[type="radio"]::before {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -442,15 +429,14 @@ input:checked::before {
   visibility: visible;
 }
 
-/* The switch that turns the schedule on. Its knob moves to the right and takes the primary button's colors. */
-input[role='switch'] {
+input[role="switch"] {
   width: 32px;
   padding: 0 2px;
   border-radius: 9px;
   place-content: center start;
 }
 
-input[role='switch']::before {
+input[role="switch"]::before {
   width: 12px;
   height: 12px;
   border: 0;
@@ -460,17 +446,17 @@ input[role='switch']::before {
   visibility: visible;
 }
 
-input[role='switch']:checked {
+input[role="switch"]:checked {
   border-color: var(--vscode-button-background);
   background: var(--vscode-button-background);
 }
 
-input[role='switch']:checked::before {
+input[role="switch"]:checked::before {
   background: var(--vscode-button-foreground);
   transform: translateX(14px);
 }
 
-:is(input[type='checkbox'], input[type='radio']):focus-visible {
+:is(input[type="checkbox"], input[type="radio"]):focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: 1px;
 }
@@ -481,7 +467,6 @@ input[role='switch']:checked::before {
   align-items: center;
 }
 
-/* Text under a box or a round button lines up with the box's label. */
 .indent {
   margin-left: 24px;
 }
@@ -492,8 +477,6 @@ input[role='switch']:checked::before {
   margin-top: 12px;
 }
 
-/* Days are toggles like the options of VS Code's find widget. Each one is a checkbox, unseen under its name.
-   They share the row in equal columns and wrap when it is too narrow for seven. */
 .days {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(2.8em, 1fr));
@@ -529,9 +512,7 @@ input[role='switch']:checked::before {
   background: var(--vscode-inputOption-activeBackground);
 }
 
-/* High contrast themes give a chosen day the same border as the others, so it gets the active border, twice as thick.
-   The switch has no fill in the dark one, so it gets the same border when it is on. */
-:where(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.day input:checked + span, input[role='switch']:checked) {
+:where(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.day input:checked + span, input[role="switch"]:checked) {
   border-color: var(--vscode-contrastActiveBorder);
   box-shadow: inset 0 0 0 1px var(--vscode-contrastActiveBorder);
 }
@@ -541,7 +522,6 @@ input[role='switch']:checked::before {
   outline-offset: 1px;
 }
 
-/* A disabled control fades, a day fades with its name, and the "on" before the days fades with the time. */
 input:disabled,
 select:disabled,
 .day:has(input:disabled),
@@ -553,14 +533,12 @@ input:disabled {
   cursor: default;
 }
 
-/* What happens when the run succeeds or fails, as a grid with one box for each outcome and action. */
 .outcomes {
   width: 100%;
   margin-top: 8px;
   border-collapse: collapse;
 }
 
-/* The three actions share the width evenly. Their names wrap between words, and a column never gets narrower than its longest word. */
 .outcomes thead td {
   width: 1%;
 }
@@ -588,7 +566,6 @@ input:disabled {
   vertical-align: middle;
 }
 
-/* The last run takes the rest of the column, and its output scrolls inside it. */
 #last-run {
   display: flex;
   flex: 1 1 auto;
@@ -608,9 +585,8 @@ input:disabled {
   font-weight: 600;
 }
 
-/* A dot in the colors of the run's icon in the side bar. */
 #run-status::before {
-  content: '';
+  content: "";
   display: inline-block;
   width: 8px;
   height: 8px;
@@ -620,19 +596,19 @@ input:disabled {
   background: var(--vscode-descriptionForeground);
 }
 
-#run-status[data-state='none']::before {
+#run-status[data-state="none"]::before {
   display: none;
 }
 
-#run-status[data-state='running']::before {
+#run-status[data-state="running"]::before {
   background: var(--vscode-charts-blue);
 }
 
-#run-status[data-state='succeeded']::before {
+#run-status[data-state="succeeded"]::before {
   background: var(--vscode-testing-iconPassed);
 }
 
-#run-status[data-state='failed']::before {
+#run-status[data-state="failed"]::before {
   background: var(--vscode-errorForeground);
 }
 
@@ -661,7 +637,7 @@ pre:focus-visible {
   outline-offset: -1px;
 }
 
-:where(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(input[type='text'], input[type='time'], select, button, .code) {
+:where(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(input[type="text"], input[type="time"], select, button, .code) {
   border-color: var(--vscode-contrastBorder);
 }
 
@@ -669,20 +645,18 @@ pre:focus-visible {
   border-color: var(--vscode-contrastBorder);
 }
 
-/* After the field and high contrast rules, so an invalid field is always marked. */
-:is(input, select)[aria-invalid='true'],
-#title[aria-invalid='true'],
-.code:has(> [aria-invalid='true']) {
+:is(input, select)[aria-invalid="true"],
+#title[aria-invalid="true"],
+.code:has(> [aria-invalid="true"]) {
   border-color: var(--vscode-inputValidation-errorBorder);
 }
 
-/* The focus outline moves outside the border, so a focused invalid field shows both. */
-:is(input, select)[aria-invalid='true']:focus,
-.code:has(> [aria-invalid='true']):focus-within {
+:is(input, select)[aria-invalid="true"]:focus,
+.code:has(> [aria-invalid="true"]):focus-within {
   outline-offset: 1px;
 }
 
-.days[aria-invalid='true'] {
+.days[aria-invalid="true"] {
   outline: 1px solid var(--vscode-inputValidation-errorBorder);
   outline-offset: 2px;
 }
@@ -692,7 +666,6 @@ pre:focus-visible {
   background: var(--vscode-editor-selectionBackground);
 }
 
-/* A narrow editor shows one column that scrolls as a whole: the commands, their last run, then the settings. */
 @media (max-width: 900px) {
   header {
     padding: 12px 16px;
@@ -722,7 +695,6 @@ pre:focus-visible {
     border-left: 0;
   }
 
-  /* The settings stay close to their labels instead of stretching across the whole width. */
   #settings > section {
     max-width: 560px;
   }

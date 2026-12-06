@@ -1,17 +1,17 @@
-import type { Schedule } from './model';
+import type { Schedule } from "./model";
 
 const MINUTE = 60_000;
 
-const period = (s: Schedule) => s.every * (s.unit === 'hours' ? 60 : 1) * MINUTE;
+const period = (s: Schedule) => s.every * (s.unit === "hours" ? 60 : 1) * MINUTE;
 
 function parseTime(time: string): [number, number] {
-  const [hours, minutes] = time.split(':').map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
   return [hours, minutes];
 }
 
 /** The most recent occurrence at or before `now` that comes after `since`, or null. */
 export function latestOccurrence(s: Schedule, now: number): number | null {
-  if (s.kind === 'interval') {
+  if (s.kind === "interval") {
     const k = Math.floor((now - s.since) / period(s));
     return k >= 1 ? s.since + k * period(s) : null;
   }
@@ -28,7 +28,7 @@ export function latestOccurrence(s: Schedule, now: number): number | null {
 
 /** The first occurrence after `now` that comes after `since`, or null. */
 export function nextOccurrence(s: Schedule, now: number): number | null {
-  if (s.kind === 'interval') {
+  if (s.kind === "interval") {
     return s.since + Math.max(1, Math.floor((now - s.since) / period(s)) + 1) * period(s);
   }
   const [hh, mm] = parseTime(s.time);

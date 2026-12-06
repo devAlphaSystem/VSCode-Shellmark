@@ -1,19 +1,7 @@
-import { detailSentence, displayOutput, formatDateTime, outcomeSentence, runState } from '../format';
-import type { HostMessage, InitMessage, PersistedState, RunView, UpdateMessage, WebviewMessage } from '../messages';
-import {
-  type Actions,
-  type CommandDraft,
-  type FieldErrors,
-  type FieldKey,
-  type Schedule,
-  type ShellId,
-  type StoreStatus,
-  sameDraft,
-  scheduleChanged,
-  shellLabel,
-  validateDraft,
-} from '../model';
-import { nextOccurrence } from '../schedule';
+import { detailSentence, displayOutput, formatDateTime, outcomeSentence, runState } from "../format";
+import type { HostMessage, InitMessage, PersistedState, RunView, UpdateMessage, WebviewMessage } from "../messages";
+import { type Actions, type CommandDraft, type FieldErrors, type FieldKey, type Schedule, type ShellId, type StoreStatus, sameDraft, scheduleChanged, shellLabel, validateDraft } from "../model";
+import { nextOccurrence } from "../schedule";
 
 /** A place in the output of the run that started at `run`. */
 type Reading = { run: number; top: number };
@@ -53,55 +41,55 @@ interface PageState extends PersistedState {
 }
 
 const vscode = acquireVsCodeApi();
-const FIELD_ORDER: FieldKey[] = ['title', 'commandsText', 'cwd', 'timeLimit', 'every', 'time', 'days'];
-const ACTION_KEYS: (keyof Actions)[] = ['vscodeNotification', 'systemNotification', 'sound'];
+const FIELD_ORDER: FieldKey[] = ["title", "commandsText", "cwd", "timeLimit", "every", "time", "days"];
+const ACTION_KEYS: (keyof Actions)[] = ["vscodeNotification", "systemNotification", "sound"];
 const SCROLL_SLACK_PX = 4;
 const SCROLL_SAVE_MS = 200;
 
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** What scrolls on its own: everything below the header in a narrow editor, each column in a wide one. */
 const scrollers: Record<string, HTMLElement> = {
-  main: document.querySelector('main') as HTMLElement,
-  primary: byId('primary'),
-  settings: byId('settings'),
+  main: document.querySelector("main") as HTMLElement,
+  primary: byId("primary"),
+  settings: byId("settings"),
 };
 const el = {
-  run: byId<HTMLButtonElement>('run'),
-  stop: byId<HTMLButtonElement>('stop'),
-  save: byId<HTMLButtonElement>('save'),
-  delete: byId<HTMLButtonElement>('delete'),
-  saveState: byId<HTMLSpanElement>('save-state'),
-  runHint: byId<HTMLSpanElement>('run-hint'),
-  saveError: byId<HTMLParagraphElement>('save-error'),
-  banner: byId<HTMLDivElement>('banner'),
-  bannerText: byId<HTMLSpanElement>('banner-text'),
-  bannerAction: byId<HTMLButtonElement>('banner-action'),
-  lastRun: byId<HTMLElement>('last-run'),
-  runStatus: byId<HTMLParagraphElement>('run-status'),
-  runDetail: byId<HTMLParagraphElement>('run-detail'),
-  outputEmpty: byId<HTMLParagraphElement>('output-empty'),
-  output: byId<HTMLPreElement>('output'),
-  title: byId<HTMLInputElement>('title'),
-  commandsText: byId<HTMLTextAreaElement>('commandsText'),
-  gutter: byId<HTMLDivElement>('gutter'),
-  cmdHelp: byId<HTMLParagraphElement>('commandsText-cmd-help'),
-  shell: byId<HTMLSelectElement>('shell'),
-  cwd: byId<HTMLInputElement>('cwd'),
-  browse: byId<HTMLButtonElement>('browse'),
-  timeLimit: byId<HTMLInputElement>('timeLimit'),
-  scheduleEnabled: byId<HTMLInputElement>('scheduleEnabled'),
-  scheduleDetails: byId<HTMLDivElement>('schedule-details'),
-  kindInterval: byId<HTMLInputElement>('kind-interval'),
-  kindDaily: byId<HTMLInputElement>('kind-daily'),
-  every: byId<HTMLInputElement>('every'),
-  unit: byId<HTMLSelectElement>('unit'),
-  time: byId<HTMLInputElement>('time'),
-  days: byId<HTMLDivElement>('days'),
-  runMissed: byId<HTMLInputElement>('runMissed'),
-  scheduleNext: byId<HTMLParagraphElement>('schedule-next'),
+  run: byId<HTMLButtonElement>("run"),
+  stop: byId<HTMLButtonElement>("stop"),
+  save: byId<HTMLButtonElement>("save"),
+  delete: byId<HTMLButtonElement>("delete"),
+  saveState: byId<HTMLSpanElement>("save-state"),
+  runHint: byId<HTMLSpanElement>("run-hint"),
+  saveError: byId<HTMLParagraphElement>("save-error"),
+  banner: byId<HTMLDivElement>("banner"),
+  bannerText: byId<HTMLSpanElement>("banner-text"),
+  bannerAction: byId<HTMLButtonElement>("banner-action"),
+  lastRun: byId<HTMLElement>("last-run"),
+  runStatus: byId<HTMLParagraphElement>("run-status"),
+  runDetail: byId<HTMLParagraphElement>("run-detail"),
+  outputEmpty: byId<HTMLParagraphElement>("output-empty"),
+  output: byId<HTMLPreElement>("output"),
+  title: byId<HTMLInputElement>("title"),
+  commandsText: byId<HTMLTextAreaElement>("commandsText"),
+  gutter: byId<HTMLDivElement>("gutter"),
+  cmdHelp: byId<HTMLParagraphElement>("commandsText-cmd-help"),
+  shell: byId<HTMLSelectElement>("shell"),
+  cwd: byId<HTMLInputElement>("cwd"),
+  browse: byId<HTMLButtonElement>("browse"),
+  timeLimit: byId<HTMLInputElement>("timeLimit"),
+  scheduleEnabled: byId<HTMLInputElement>("scheduleEnabled"),
+  scheduleDetails: byId<HTMLDivElement>("schedule-details"),
+  kindInterval: byId<HTMLInputElement>("kind-interval"),
+  kindDaily: byId<HTMLInputElement>("kind-daily"),
+  every: byId<HTMLInputElement>("every"),
+  unit: byId<HTMLSelectElement>("unit"),
+  time: byId<HTMLInputElement>("time"),
+  days: byId<HTMLDivElement>("days"),
+  runMissed: byId<HTMLInputElement>("runMissed"),
+  scheduleNext: byId<HTMLParagraphElement>("schedule-next"),
 };
-const dayBoxes = [...el.days.querySelectorAll<HTMLInputElement>('input[type=checkbox]')];
-const actionBox = (group: 'onSuccess' | 'onFailure', key: keyof Actions) => byId<HTMLInputElement>(`${group}-${key}`);
+const dayBoxes = [...el.days.querySelectorAll<HTMLInputElement>("input[type=checkbox]")];
+const actionBox = (group: "onSuccess" | "onFailure", key: keyof Actions) => byId<HTMLInputElement>(`${group}-${key}`);
 const fieldInputs: Record<FieldKey, HTMLElement> = {
   title: el.title,
   commandsText: el.commandsText,
@@ -120,7 +108,7 @@ let elapsedTimer: number | undefined;
 let reading: Reading | undefined;
 
 const isDirty = (p: PageState) => !sameDraft(p.draft, p.savedDraft);
-const isRunning = (p: PageState) => p.run?.status === 'running' && p.run.live !== 'dead';
+const isRunning = (p: PageState) => p.run?.status === "running" && p.run.live !== "dead";
 const atBottom = (node: HTMLElement) => node.scrollTop + node.clientHeight >= node.scrollHeight - SCROLL_SLACK_PX;
 const canFocus = (node: HTMLElement) => !(node instanceof HTMLButtonElement && node.disabled) && node.getClientRects().length > 0;
 
@@ -131,11 +119,11 @@ function setText(node: HTMLElement, text: string): void {
 
 /** A button that is busy keeps its focus, unlike a disabled one. */
 function setBusy(button: HTMLButtonElement, busy: boolean): void {
-  if (busy) button.setAttribute('aria-disabled', 'true');
-  else button.removeAttribute('aria-disabled');
+  if (busy) button.setAttribute("aria-disabled", "true");
+  else button.removeAttribute("aria-disabled");
 }
 
-const isBusy = (button: HTMLButtonElement) => button.getAttribute('aria-disabled') === 'true';
+const isBusy = (button: HTMLButtonElement) => button.getAttribute("aria-disabled") === "true";
 
 /** When a focused header control disappears or turns off, focus moves to the control that replaced it or the nearest one. */
 function keepFocus(before: Element | null): void {
@@ -150,17 +138,16 @@ function followToEnd(): void {
 }
 
 /** The numbers in the gutter beside the commands, one for each line. */
-const lineNumbers = (text: string) => Array.from({ length: text.split('\n').length }, (_, i) => i + 1).join('\n');
+const lineNumbers = (text: string) => Array.from({ length: text.split("\n").length }, (_, i) => i + 1).join("\n");
 
 function fieldOf(target: EventTarget | null): FieldKey | undefined {
   if (!(target instanceof HTMLElement)) return undefined;
-  if (el.days.contains(target)) return 'days';
+  if (el.days.contains(target)) return "days";
   return FIELD_ORDER.find((key) => fieldInputs[key] === target);
 }
 
 function readForm(current: CommandDraft): CommandDraft {
-  const actions = (group: 'onSuccess' | 'onFailure') =>
-    Object.fromEntries(ACTION_KEYS.map((key) => [key, actionBox(group, key).checked])) as unknown as Actions;
+  const actions = (group: "onSuccess" | "onFailure") => Object.fromEntries(ACTION_KEYS.map((key) => [key, actionBox(group, key).checked])) as unknown as Actions;
   return {
     title: el.title.value,
     commandsText: el.commandsText.value,
@@ -168,23 +155,23 @@ function readForm(current: CommandDraft): CommandDraft {
     cwd: el.cwd.value,
     timeLimit: el.timeLimit.value,
     scheduleEnabled: el.scheduleEnabled.checked,
-    scheduleKind: el.kindDaily.checked ? 'daily' : 'interval',
+    scheduleKind: el.kindDaily.checked ? "daily" : "interval",
     every: el.every.value,
-    unit: el.unit.value === 'minutes' ? 'minutes' : 'hours',
+    unit: el.unit.value === "minutes" ? "minutes" : "hours",
     time: el.time.value,
     days: dayBoxes
       .filter((box) => box.checked)
       .map((box) => Number(box.value))
       .sort((a, b) => a - b),
     runMissed: el.runMissed.checked,
-    onSuccess: actions('onSuccess'),
-    onFailure: actions('onFailure'),
+    onSuccess: actions("onSuccess"),
+    onFailure: actions("onFailure"),
   };
 }
 
 function ensureShellOption(shell: ShellId, label = shellLabel(shell)): void {
   if ([...el.shell.options].some((option) => option.value === shell)) return;
-  const option = document.createElement('option');
+  const option = document.createElement("option");
   option.value = shell;
   option.textContent = label;
   el.shell.append(option);
@@ -200,20 +187,19 @@ function fillForm(p: PageState): void {
   el.cwd.value = d.cwd;
   el.timeLimit.value = d.timeLimit;
   el.scheduleEnabled.checked = d.scheduleEnabled;
-  el.kindInterval.checked = d.scheduleKind === 'interval';
-  el.kindDaily.checked = d.scheduleKind === 'daily';
+  el.kindInterval.checked = d.scheduleKind === "interval";
+  el.kindDaily.checked = d.scheduleKind === "daily";
   el.every.value = d.every;
   el.unit.value = d.unit;
   el.time.value = d.time;
   for (const box of dayBoxes) box.checked = d.days.includes(Number(box.value));
   el.runMissed.checked = d.runMissed;
-  for (const group of ['onSuccess', 'onFailure'] as const) {
+  for (const group of ["onSuccess", "onFailure"] as const) {
     for (const key of ACTION_KEYS) actionBox(group, key).checked = d[group][key];
   }
 }
 
 function setOutput(p: PageState, raw: string): void {
-  // Output that does not continue the shown output belongs to a new run, which is followed from its start.
   if (!raw.startsWith(p.output)) reading = undefined;
   p.output = raw;
   el.output.textContent = displayOutput(raw);
@@ -223,52 +209,52 @@ function setOutput(p: PageState, raw: string): void {
 function revealOutput(): void {
   reading = undefined;
   followToEnd();
-  el.lastRun.scrollIntoView({ block: 'nearest' });
+  el.lastRun.scrollIntoView({ block: "nearest" });
   if (page) persist(page);
 }
 
 /** The schedule a draft describes, or null while its schedule fields do not pass validation. */
 function scheduleOf(p: PageState, d: CommandDraft): Schedule | null {
-  const checked = validateDraft({ ...d, title: 'x', commandsText: 'x', cwd: '', timeLimit: '' }, p.platform);
+  const checked = validateDraft({ ...d, title: "x", commandsText: "x", cwd: "", timeLimit: "" }, p.platform);
   return checked.ok ? checked.fields.schedule : null;
 }
 
 function nextRunText(p: PageState): string {
-  if (p.deleted || !p.draft.scheduleEnabled) return '';
+  if (p.deleted || !p.draft.scheduleEnabled) return "";
   const schedule = scheduleOf(p, p.draft);
-  if (!schedule) return '';
+  if (!schedule) return "";
   const saved = scheduleOf(p, p.savedDraft);
   const now = Date.now();
   const since = p.since !== null && saved && !scheduleChanged(saved, schedule) ? p.since : now;
   const next = nextOccurrence({ ...schedule, since }, now);
-  return next === null ? '' : `Next run: ${formatDateTime(next, p.locale)}.`;
+  return next === null ? "" : `Next run: ${formatDateTime(next, p.locale)}.`;
 }
 
 function runHint(p: PageState, dirty: boolean): string {
-  if (p.storeStatus !== 'ready') return 'The data file cannot be read, so commands cannot run.';
-  if (p.isNew) return 'Save the command before you run it.';
-  if (p.deleted) return 'This command was deleted. Save it to run it again.';
-  if (dirty) return 'Save your changes before you run it.';
-  return '';
+  if (p.storeStatus !== "ready") return "The data file cannot be read, so commands cannot run.";
+  if (p.isNew) return "Save the command before you run it.";
+  if (p.deleted) return "This command was deleted. Save it to run it again.";
+  if (dirty) return "Save your changes before you run it.";
+  return "";
 }
 
 type Banner = { text: string; action?: { label: string; message: WebviewMessage } };
 
 function banner(p: PageState): Banner | undefined {
-  if (p.storeStatus === 'unreadable') {
+  if (p.storeStatus === "unreadable") {
     return {
-      text: 'Shellmark cannot read its data file, so changes cannot be saved. Fix the file, then try again.',
-      action: { label: 'Open Data File', message: { type: 'openDataFile' } },
+      text: "Shellmark cannot read its data file, so changes cannot be saved. Fix the file, then try again.",
+      action: { label: "Open Data File", message: { type: "openDataFile" } },
     };
   }
-  if (p.storeStatus === 'newer') {
-    return { text: 'The data file was saved by a newer version of Shellmark. Update this extension to save changes.' };
+  if (p.storeStatus === "newer") {
+    return { text: "The data file was saved by a newer version of Shellmark. Update this extension to save changes." };
   }
-  if (p.deleted && !p.isNew) return { text: 'This command was deleted in another window. Save to keep it, or close this page.' };
+  if (p.deleted && !p.isNew) return { text: "This command was deleted in another window. Save to keep it, or close this page." };
   if (p.conflict) {
     return {
-      text: 'This command was changed in another window. Save again to replace that version with yours.',
-      action: { label: 'Discard My Changes', message: { type: 'discard' } },
+      text: "This command was changed in another window. Save again to replace that version with yours.",
+      action: { label: "Discard My Changes", message: { type: "discard" } },
     };
   }
   return undefined;
@@ -290,10 +276,10 @@ function renderErrors(p: PageState): void {
   for (const key of FIELD_ORDER) {
     const message = errors[key];
     const node = byId<HTMLParagraphElement>(`${key}-error`);
-    setText(node, message ?? '');
+    setText(node, message ?? "");
     node.hidden = !message;
-    if (message) fieldInputs[key].setAttribute('aria-invalid', 'true');
-    else fieldInputs[key].removeAttribute('aria-invalid');
+    if (message) fieldInputs[key].setAttribute("aria-invalid", "true");
+    else fieldInputs[key].removeAttribute("aria-invalid");
   }
 }
 
@@ -301,57 +287,50 @@ function renderErrors(p: PageState): void {
 function focusFirstError(p: PageState): void {
   const errors = visibleErrors(p);
   const first = FIELD_ORDER.find((key) => errors[key]);
-  const target = first === 'days' ? dayBoxes.find((box) => !box.disabled) : first ? fieldInputs[first] : undefined;
+  const target = first === "days" ? dayBoxes.find((box) => !box.disabled) : first ? fieldInputs[first] : undefined;
   target?.focus();
 }
 
 function renderRunStatus(p: PageState): void {
-  setText(
-    el.runStatus,
-    p.runRefused
-      ? 'This command is already running.'
-      : p.run
-        ? outcomeSentence(p.run, p.run.live, Date.now())
-        : 'This command has not run yet.',
-  );
+  setText(el.runStatus, p.runRefused ? "This command is already running." : p.run ? outcomeSentence(p.run, p.run.live, Date.now()) : "This command has not run yet.");
 }
 
 function render(p: PageState): void {
   const focused = document.activeElement;
   const dirty = isDirty(p);
-  const ready = p.storeStatus === 'ready';
+  const ready = p.storeStatus === "ready";
   const running = isRunning(p);
 
   const hint = runHint(p, dirty);
   el.run.hidden = running;
-  el.run.disabled = hint !== '';
+  el.run.disabled = hint !== "";
   setBusy(el.run, p.runPending);
   el.stop.hidden = !running;
-  setBusy(el.stop, running && p.run?.status === 'running' && p.run.stopRequested === true);
-  setText(el.runHint, running ? '' : hint);
+  setBusy(el.stop, running && p.run?.status === "running" && p.run.stopRequested === true);
+  setText(el.runHint, running ? "" : hint);
   el.save.disabled = !ready;
   setBusy(el.save, p.saving);
   el.delete.hidden = p.isNew || p.deleted;
   el.delete.disabled = !ready;
-  setText(el.saveState, dirty ? 'Unsaved changes.' : p.justSaved ? 'Saved.' : '');
+  setText(el.saveState, dirty ? "Unsaved changes." : p.justSaved ? "Saved." : "");
   setText(el.saveError, p.saveError);
-  el.saveError.hidden = p.saveError === '';
+  el.saveError.hidden = p.saveError === "";
 
   const shown = banner(p);
   el.banner.hidden = !shown;
-  setText(el.bannerText, shown?.text ?? '');
+  setText(el.bannerText, shown?.text ?? "");
   el.bannerAction.hidden = !shown?.action;
-  setText(el.bannerAction, shown?.action?.label ?? '');
+  setText(el.bannerAction, shown?.action?.label ?? "");
   bannerMessage = shown?.action?.message;
 
   el.lastRun.hidden = p.isNew;
   renderRunStatus(p);
-  el.runStatus.setAttribute('aria-busy', String(running));
-  el.runStatus.dataset.state = p.runRefused ? 'running' : runState(p.run, p.run?.live);
-  setText(el.runDetail, p.run ? detailSentence(p.run, p.locale) : '');
+  el.runStatus.setAttribute("aria-busy", String(running));
+  el.runStatus.dataset.state = p.runRefused ? "running" : runState(p.run, p.run?.live);
+  setText(el.runDetail, p.run ? detailSentence(p.run, p.locale) : "");
   el.runDetail.hidden = !p.run;
-  el.output.hidden = !p.run || p.output === '';
-  el.outputEmpty.hidden = !p.run || p.output !== '' || running;
+  el.output.hidden = !p.run || p.output === "";
+  el.outputEmpty.hidden = !p.run || p.output !== "" || running;
   followToEnd();
   if (running && elapsedTimer === undefined) {
     elapsedTimer = window.setInterval(() => page && renderRunStatus(page), 1000);
@@ -362,18 +341,13 @@ function render(p: PageState): void {
 
   const d = p.draft;
   setText(el.gutter, lineNumbers(d.commandsText));
-  const cmd = d.shell === 'cmd';
+  const cmd = d.shell === "cmd";
   el.cmdHelp.hidden = !cmd;
-  // Hidden text that a field points to is still read out, so the field points to the help only while it shows.
-  el.commandsText.setAttribute(
-    'aria-describedby',
-    cmd ? 'commandsText-help commandsText-cmd-help commandsText-error' : 'commandsText-help commandsText-error',
-  );
-  // The schedule's controls show only while it is on. Focus never stays on a control that is hidden.
+  el.commandsText.setAttribute("aria-describedby", cmd ? "commandsText-help commandsText-cmd-help commandsText-error" : "commandsText-help commandsText-error");
   el.scheduleDetails.hidden = !d.scheduleEnabled;
   if (el.scheduleDetails.hidden && el.scheduleDetails.contains(focused)) el.scheduleEnabled.focus();
-  el.every.disabled = el.unit.disabled = d.scheduleKind !== 'interval';
-  el.time.disabled = d.scheduleKind !== 'daily';
+  el.every.disabled = el.unit.disabled = d.scheduleKind !== "interval";
+  el.time.disabled = d.scheduleKind !== "daily";
   for (const box of dayBoxes) box.disabled = el.time.disabled;
   setText(el.scheduleNext, nextRunText(p));
 
@@ -389,12 +363,12 @@ function persist(p: PageState): void {
 
 /** Tells the host about the current draft and keeps it for a reload. */
 function report(p: PageState, conflict = false): void {
-  vscode.postMessage(conflict ? { type: 'draft', draft: p.draft, conflict: true } : { type: 'draft', draft: p.draft });
+  vscode.postMessage(conflict ? { type: "draft", draft: p.draft, conflict: true } : { type: "draft", draft: p.draft });
   persist(p);
 }
 
 function save(p: PageState): void {
-  if (p.saving || p.storeStatus !== 'ready') return;
+  if (p.saving || p.storeStatus !== "ready") return;
   p.showAllErrors = true;
   if (!validateDraft(p.draft, p.platform).ok) {
     render(p);
@@ -402,9 +376,9 @@ function save(p: PageState): void {
     return;
   }
   p.saving = true;
-  p.saveError = '';
+  p.saveError = "";
   p.pendingSave = p.draft;
-  vscode.postMessage({ type: 'save', draft: p.draft });
+  vscode.postMessage({ type: "save", draft: p.draft });
   render(p);
 }
 
@@ -422,10 +396,10 @@ function init(message: InitMessage): void {
     conflict: message.conflict,
     storeStatus: message.storeStatus,
     run: message.run,
-    output: '',
+    output: "",
     saving: false,
     justSaved: false,
-    saveError: '',
+    saveError: "",
     runPending: false,
     runRefused: false,
     edited: new Set(),
@@ -438,14 +412,11 @@ function init(message: InitMessage): void {
   fillForm(page);
   setOutput(page, message.output);
   render(page);
-  // VS Code unloads a page while its tab is hidden, so the page goes back to where it was scrolled.
   const saved = vscode.getState();
-  // A place in the output of an earlier run means nothing in the output of a later one.
   reading = saved?.reading?.run === message.run?.startedAt ? saved?.reading : undefined;
   for (const [key, node] of Object.entries(scrollers)) node.scrollTop = saved?.scroll?.[key] ?? 0;
   el.output.scrollTop = reading?.top ?? el.output.scrollHeight;
   persist(page);
-  // The title is in the header, which never scrolls out of view.
   if (page.isNew) el.title.focus({ preventScroll: true });
 }
 
@@ -457,7 +428,6 @@ function update(p: PageState, message: UpdateMessage): void {
   }
   if (message.revision !== undefined) p.revision = message.revision;
   if (message.since !== undefined) p.since = message.since;
-  // Typing the host has not heard about yet counts as unsaved changes too, and the host learns of the conflict.
   let collided = false;
   if (message.draft) {
     const keep = message.conflict === true || (isDirty(p) && !sameDraft(p.draft, message.draft));
@@ -486,19 +456,19 @@ function update(p: PageState, message: UpdateMessage): void {
   else if (message.draft || message.revision !== undefined || message.deleted !== undefined || message.since !== undefined) persist(p);
 }
 
-window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
+window.addEventListener("message", (event: MessageEvent<HostMessage>) => {
   const message = event.data;
-  if (message.type === 'init') {
+  if (message.type === "init") {
     init(message);
     return;
   }
   const p = page;
   if (!p) return;
   switch (message.type) {
-    case 'update':
+    case "update":
       update(p, message);
       return;
-    case 'saved':
+    case "saved":
       p.saving = false;
       Object.assign(p, {
         savedDraft: message.draft,
@@ -521,37 +491,35 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       render(p);
       report(p);
       return;
-    case 'saveResult':
+    case "saveResult":
       p.saving = false;
       p.pendingSave = undefined;
-      // The errors come from the same validation as the page's own, so the page shows them from the live draft.
       if (message.errors) p.showAllErrors = true;
       if (message.message) p.saveError = `Could not save: ${message.message}`;
-      if (message.conflict === 'changed') p.conflict = true;
-      if (message.conflict === 'deleted') Object.assign(p, { deleted: true, conflict: false, justSaved: false });
+      if (message.conflict === "changed") p.conflict = true;
+      if (message.conflict === "deleted") Object.assign(p, { deleted: true, conflict: false, justSaved: false });
       render(p);
       persist(p);
       if (message.errors) focusFirstError(p);
-      // The banner explains why the save was refused; the next save goes through.
       else if (message.conflict) el.banner.focus();
       return;
-    case 'folderPicked':
+    case "folderPicked":
       if (message.path !== undefined) {
         el.cwd.value = message.path;
         delete p.hostErrors.cwd;
-        edited(p, 'cwd');
+        edited(p, "cwd");
       } else if (message.error) {
         p.hostErrors.cwd = message.error;
         render(p);
       }
       return;
-    case 'requestSave':
+    case "requestSave":
       save(p);
       return;
-    case 'revealOutput':
+    case "revealOutput":
       revealOutput();
       return;
-    case 'deleteCanceled':
+    case "deleteCanceled":
       el.delete.focus();
       return;
   }
@@ -560,7 +528,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
 function edited(p: PageState, field: FieldKey | undefined): void {
   p.draft = readForm(p.draft);
   p.justSaved = false;
-  p.saveError = '';
+  p.saveError = "";
   if (field) {
     delete p.hostErrors[field];
     p.edited.add(field);
@@ -569,52 +537,48 @@ function edited(p: PageState, field: FieldKey | undefined): void {
   report(p);
 }
 
-document.addEventListener('input', (event) => page && edited(page, fieldOf(event.target)));
-document.addEventListener('change', (event) => {
+document.addEventListener("input", (event) => page && edited(page, fieldOf(event.target)));
+document.addEventListener("change", (event) => {
   const field = fieldOf(event.target);
   if (page && field) page.touched.add(field);
   if (page) edited(page, field);
 });
-// Leaving a field shows its error only after the field was changed, not when focus just passes through it.
-document.addEventListener('focusout', (event) => {
+document.addEventListener("focusout", (event) => {
   const field = fieldOf(event.target);
   if (!page || !field || !page.edited.has(field)) return;
   page.touched.add(field);
   renderErrors(page);
 });
-// Scroll positions are kept for when the page loads again, shortly after scrolling stops.
 let scrollSaveTimer: number | undefined;
 function persistSoon(): void {
   window.clearTimeout(scrollSaveTimer);
   scrollSaveTimer = window.setTimeout(() => page && persist(page), SCROLL_SAVE_MS);
 }
-for (const node of Object.values(scrollers)) node.addEventListener('scroll', persistSoon);
-el.output.addEventListener('scroll', () => {
-  // A scroll event can arrive after the output was hidden, when it reads as scrolled to the end.
+for (const node of Object.values(scrollers)) node.addEventListener("scroll", persistSoon);
+el.output.addEventListener("scroll", () => {
   if (el.output.hidden || !page?.run) return;
   reading = atBottom(el.output) ? undefined : { run: page.run.startedAt, top: el.output.scrollTop };
   persistSoon();
 });
 
-el.run.addEventListener('click', () => {
+el.run.addEventListener("click", () => {
   if (!page || isBusy(el.run)) return;
   page.runPending = true;
   page.runRefused = false;
-  vscode.postMessage({ type: 'run' });
+  vscode.postMessage({ type: "run" });
   render(page);
   revealOutput();
 });
-el.stop.addEventListener('click', () => {
-  if (!isBusy(el.stop)) vscode.postMessage({ type: 'stop' });
+el.stop.addEventListener("click", () => {
+  if (!isBusy(el.stop)) vscode.postMessage({ type: "stop" });
 });
-el.save.addEventListener('click', () => page && save(page));
-el.delete.addEventListener('click', () => vscode.postMessage({ type: 'delete' }));
-el.browse.addEventListener('click', () => vscode.postMessage({ type: 'browse' }));
-el.bannerAction.addEventListener('click', () => {
-  // Rendering replaces the banner's message, so it is taken first.
+el.save.addEventListener("click", () => page && save(page));
+el.delete.addEventListener("click", () => vscode.postMessage({ type: "delete" }));
+el.browse.addEventListener("click", () => vscode.postMessage({ type: "browse" }));
+el.bannerAction.addEventListener("click", () => {
   const message = bannerMessage;
   if (!page || !message) return;
-  if (message.type === 'discard') {
+  if (message.type === "discard") {
     Object.assign(page, { draft: page.savedDraft, conflict: false, hostErrors: {} });
     fillForm(page);
     render(page);
@@ -623,4 +587,4 @@ el.bannerAction.addEventListener('click', () => {
   vscode.postMessage(message);
 });
 
-vscode.postMessage({ type: 'ready' });
+vscode.postMessage({ type: "ready" });

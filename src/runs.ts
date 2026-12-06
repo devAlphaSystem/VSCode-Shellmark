@@ -1,11 +1,11 @@
-import { EventEmitter } from 'node:events';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import type { Live } from './format';
-import type { RunRecord, SavedCommand, StateFile } from './model';
-import { type RunHandle, type RunOutcome, type StopReason, startRun } from './runner';
-import { latestOccurrence } from './schedule';
-import type { Snapshot, Store } from './store';
+import { EventEmitter } from "node:events";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import type { Live } from "./format";
+import type { RunRecord, SavedCommand, StateFile } from "./model";
+import { type RunHandle, type RunOutcome, type StopReason, startRun } from "./runner";
+import { latestOccurrence } from "./schedule";
+import type { Snapshot, Store } from "./store";
 
 /** An occurrence handled more than this late counts as missed. */
 export const GRACE_MS = 60_000;
@@ -14,14 +14,14 @@ const UNFOCUSED_DELAY_MS = 3000;
 /** A run whose log has not been written for this long belongs to a window that is gone. */
 const STALE_LOG_MS = 600_000;
 
-export type ClaimResult = 'none' | 'skipped' | 'overlap' | 'run';
+export type ClaimResult = "none" | "skipped" | "overlap" | "run";
 
 export function pidAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
   } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM';
+    return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 }
 
@@ -35,7 +35,7 @@ export function ownerAlive(run: RunRecord, logFile: string, now = Date.now()): b
   }
 }
 
-export function endedRecord(trigger: RunRecord['trigger'], startedAt: number, ownerPid: number, outcome: RunOutcome): RunRecord {
+export function endedRecord(trigger: RunRecord["trigger"], startedAt: number, ownerPid: number, outcome: RunOutcome): RunRecord {
   return { trigger, startedAt, ownerPid, finishedAt: Date.now(), ...outcome } as RunRecord;
 }
 
@@ -44,7 +44,7 @@ export function endedRecord(trigger: RunRecord['trigger'], startedAt: number, ow
  * that started while the data file cannot be read. None when the command was deleted during the run.
  */
 export function commandForActions(snapshot: Snapshot, started: SavedCommand): SavedCommand | undefined {
-  if (snapshot.status !== 'ready') return started;
+  if (snapshot.status !== "ready") return started;
   return snapshot.commands.find((c) => c.id === started.id);
 }
 
@@ -52,22 +52,16 @@ export function commandForActions(snapshot: Snapshot, started: SavedCommand): Sa
  * Decides, under the store lock, what to do with the command's latest due occurrence, and records it.
  * `isRunning` tells whether a run of the command is still going, given its stored record.
  */
-export function claimOccurrence(
-  state: StateFile,
-  cmd: SavedCommand,
-  now: number,
-  ownerPid: number,
-  isRunning: (run: RunRecord | undefined) => boolean,
-): ClaimResult {
-  if (!cmd.schedule.enabled) return 'none';
+export function claimOccurrence(state: StateFile, cmd: SavedCommand, now: number, ownerPid: number, isRunning: (run: RunRecord | undefined) => boolean): ClaimResult {
+  if (!cmd.schedule.enabled) return "none";
   const due = latestOccurrence(cmd.schedule, now);
   const entry = state.commands[cmd.id] ?? {};
-  if (due === null || (entry.lastOccurrence !== undefined && due <= entry.lastOccurrence)) return 'none';
+  if (due === null || (entry.lastOccurrence !== undefined && due <= entry.lastOccurrence)) return "none";
   state.commands[cmd.id] = { ...entry, lastOccurrence: due };
-  if (now - due > GRACE_MS && !cmd.runMissed) return 'skipped';
-  if (isRunning(entry.run)) return 'overlap';
-  state.commands[cmd.id].run = { status: 'running', trigger: 'schedule', startedAt: now, ownerPid };
-  return 'run';
+  if (now - due > GRACE_MS && !cmd.runMissed) return "skipped";
+  if (isRunning(entry.run)) return "overlap";
+  state.commands[cmd.id].run = { status: "running", trigger: "schedule", startedAt: now, ownerPid };
+  return "run";
 }
 
 interface OwnedRun {
@@ -97,8 +91,8 @@ export class RunController extends EventEmitter {
   }
 
   live(run: RunRecord, id: string): Live {
-    if (run.ownerPid === this.pid && this.owned.get(id)?.startedAt === run.startedAt) return 'mine';
-    return this.isAlive(run, id) ? 'other' : 'dead';
+    if (run.ownerPid === this.pid && this.owned.get(id)?.startedAt === run.startedAt) return "mine";
+    return this.isAlive(run, id) ? "other" : "dead";
   }
 
   /** The output of a run this window owns, or undefined. */
@@ -110,24 +104,24 @@ export class RunController extends EventEmitter {
     return this.busy(id, this.store.snapshot.state.commands[id]?.run);
   }
 
-  async runManual(id: string): Promise<'started' | 'busy' | 'missing'> {
+  async runManual(id: string): Promise<"started" | "busy" | "missing"> {
     const now = Date.now();
     const result = await this.store
       .updateState((state, commands) => {
         const cmd = commands.find((c) => c.id === id);
-        if (!cmd) return 'missing' as const;
-        if (this.busy(id, state.commands[id]?.run)) return 'busy' as const;
+        if (!cmd) return "missing" as const;
+        if (this.busy(id, state.commands[id]?.run)) return "busy" as const;
         this.register(cmd, now);
-        state.commands[id] = { ...state.commands[id], run: { status: 'running', trigger: 'manual', startedAt: now, ownerPid: this.pid } };
+        state.commands[id] = { ...state.commands[id], run: { status: "running", trigger: "manual", startedAt: now, ownerPid: this.pid } };
         return cmd;
       })
       .catch((error: Error) => {
         this.unregister(id, now);
         throw error;
       });
-    if (typeof result === 'string') return result;
-    this.start(result, now, 'manual');
-    return 'started';
+    if (typeof result === "string") return result;
+    this.start(result, now, "manual");
+    return "started";
   }
 
   async tick(now: number, focused: boolean): Promise<void> {
@@ -137,11 +131,11 @@ export class RunController extends EventEmitter {
       const snapshot = this.store.snapshot;
       for (const [id, own] of this.owned) {
         const run = snapshot.state.commands[id]?.run;
-        const deleted = snapshot.status === 'ready' && !snapshot.commands.some((c) => c.id === id);
-        const stopRequested = run?.status === 'running' && run.stopRequested && run.startedAt === own.startedAt;
-        if (deleted || stopRequested) void own.handle?.stop('user');
+        const deleted = snapshot.status === "ready" && !snapshot.commands.some((c) => c.id === id);
+        const stopRequested = run?.status === "running" && run.stopRequested && run.startedAt === own.startedAt;
+        if (deleted || stopRequested) void own.handle?.stop("user");
       }
-      if (snapshot.status !== 'ready') return;
+      if (snapshot.status !== "ready") return;
       for (const cmd of snapshot.commands) {
         if (!cmd.schedule.enabled) continue;
         const due = latestOccurrence(cmd.schedule, now);
@@ -152,7 +146,7 @@ export class RunController extends EventEmitter {
           .updateState((state, commands) => {
             const fresh = commands.find((c) => c.id === cmd.id);
             if (!fresh) return undefined;
-            if (claimOccurrence(state, fresh, now, this.pid, (run) => this.busy(cmd.id, run)) !== 'run') return undefined;
+            if (claimOccurrence(state, fresh, now, this.pid, (run) => this.busy(cmd.id, run)) !== "run") return undefined;
             this.register(fresh, now);
             return fresh;
           })
@@ -160,7 +154,7 @@ export class RunController extends EventEmitter {
             this.unregister(cmd.id, now);
             throw error;
           });
-        if (claimed) this.start(claimed, now, 'schedule');
+        if (claimed) this.start(claimed, now, "schedule");
       }
     } finally {
       this.ticking = false;
@@ -170,16 +164,12 @@ export class RunController extends EventEmitter {
   /** Stops a run of this window, or asks the window that owns it to stop it. */
   async stop(id: string): Promise<void> {
     const handle = this.owned.get(id)?.handle;
-    // The stored request also makes every window, this one included, show that the run is stopping.
     const request = this.store.updateState((state) => {
       const run = state.commands[id]?.run;
-      if (run?.status === 'running') run.stopRequested = true;
+      if (run?.status === "running") run.stopRequested = true;
     });
     if (!handle) return request;
-    await Promise.all([
-      request.catch((error: Error) => console.error(`Shellmark could not record a stop request: ${error.message}`)),
-      handle.stop('user'),
-    ]);
+    await Promise.all([request.catch((error: Error) => console.error(`Shellmark could not record a stop request: ${error.message}`)), handle.stop("user")]);
   }
 
   /** Stops every run this window owns and waits until their records are written. */
@@ -194,7 +184,7 @@ export class RunController extends EventEmitter {
 
   /** Whether a run of the command is going, given its stored record. */
   private busy(id: string, run: RunRecord | undefined): boolean {
-    return this.owned.has(id) || (run?.status === 'running' && this.isAlive(run, id));
+    return this.owned.has(id) || (run?.status === "running" && this.isAlive(run, id));
   }
 
   /**
@@ -204,7 +194,7 @@ export class RunController extends EventEmitter {
   private register(cmd: SavedCommand, startedAt: number): void {
     const logFile = this.store.logPath(cmd.id);
     fs.mkdirSync(path.dirname(logFile), { recursive: true, mode: 0o700 });
-    fs.writeFileSync(logFile, '', { mode: 0o600 });
+    fs.writeFileSync(logFile, "", { mode: 0o600 });
     this.owned.set(cmd.id, { startedAt });
   }
 
@@ -214,16 +204,16 @@ export class RunController extends EventEmitter {
     if (own && !own.handle && own.startedAt === startedAt) this.owned.delete(id);
   }
 
-  private start(cmd: SavedCommand, startedAt: number, trigger: RunRecord['trigger']): void {
+  private start(cmd: SavedCommand, startedAt: number, trigger: RunRecord["trigger"]): void {
     const handle = startRun(cmd, { logFile: this.store.logPath(cmd.id) });
-    handle.onOutput((text) => this.emit('output', cmd.id, text));
+    handle.onOutput((text) => this.emit("output", cmd.id, text));
     const finished = handle.done.then((outcome) => this.finish(cmd, startedAt, trigger, outcome));
     this.owned.set(cmd.id, { startedAt, handle, finished });
-    this.emit('changed');
+    this.emit("changed");
   }
 
   /** `started` is the command as it was when the run started. */
-  private async finish(started: SavedCommand, startedAt: number, trigger: RunRecord['trigger'], outcome: RunOutcome): Promise<void> {
+  private async finish(started: SavedCommand, startedAt: number, trigger: RunRecord["trigger"], outcome: RunOutcome): Promise<void> {
     const { id } = started;
     const record = endedRecord(trigger, startedAt, this.pid, outcome);
     try {
@@ -235,14 +225,13 @@ export class RunController extends EventEmitter {
       console.error(`Shellmark could not record the end of a run: ${(error as Error).message}`);
     } finally {
       this.owned.delete(id);
-      this.emit('changed');
+      this.emit("changed");
     }
     const current = commandForActions(this.store.snapshot, started);
     if (current) {
-      this.emit('finished', current, record);
+      this.emit("finished", current, record);
       return;
     }
-    // The command was deleted while it ran: the last flush wrote its log again.
     fs.rmSync(this.store.logPath(id), { force: true });
   }
 }

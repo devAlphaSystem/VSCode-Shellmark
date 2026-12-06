@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Runtime and environment
+.env*
+data/
+dados/
+
+# Generated and large machine-managed files
+package-lock.json
+pb_schema.json
+
+# Minified files
+*-min.js
+*-min.css
+*_min.js
+*_min.css
+*.min.js
+*.min.css

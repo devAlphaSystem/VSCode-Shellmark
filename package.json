@@ -2,7 +2,8 @@
   "name": "shellmark",
   "displayName": "Shellmark",
   "description": "Save shell commands, run them from the editor or from any folder, and run them on a schedule.",
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "updated": "2026.12.06.1532",
   "publisher": "local",
   "license": "MIT",
   "repository": {
@@ -66,7 +67,8 @@
       "shellmark": [
         {
           "id": "shellmark.list",
-          "name": "Shellmark"
+          "name": "Shellmark",
+          "icon": "media/icon.svg"
         }
       ]
     },
@@ -199,15 +201,18 @@
     "build:tests": "esbuild \"src/test/unit/*.ts\" --bundle --platform=node --format=cjs --target=node20 --alias:vscode=./src/test/unit/vscode.ts --outdir=out/unit && esbuild \"src/test/integration/*.ts\" --bundle --platform=node --format=cjs --target=node20 --external:vscode --outdir=out/integration",
     "test:unit": "npm run build:tests && node --test \"out/unit/*.test.js\"",
     "test:integration": "npm run build && npm run build:tests && vscode-test",
-    "package": "vsce package"
+    "package": "vsce package",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "@types/node": "24.19.4",
+    "@types/node": "26.6.11",
     "@types/vscode": "1.146.0",
     "@vscode/test-cli": "0.0.15",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
+    "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
 }

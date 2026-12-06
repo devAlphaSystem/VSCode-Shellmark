@@ -1,10 +1,10 @@
-import type { Live } from './format';
-import type { CommandDraft, FieldErrors, PageCopy, RunRecord, ShellId, StoreStatus } from './model';
+import type { Live } from "./format";
+import type { CommandDraft, FieldErrors, PageCopy, RunRecord, ShellId, StoreStatus } from "./model";
 
 export type RunView = RunRecord & { live: Live };
 
 export interface InitMessage extends PageCopy {
-  type: 'init';
+  type: "init";
   platform: string;
   locale: string;
   shells: { id: ShellId; label: string }[];
@@ -15,7 +15,7 @@ export interface InitMessage extends PageCopy {
 }
 
 export interface UpdateMessage {
-  type: 'update';
+  type: "update";
   /** The stored version. Without `conflict` it replaces the draft too; with it, only the saved copy. */
   draft?: CommandDraft;
   since?: number | null;
@@ -29,7 +29,7 @@ export interface UpdateMessage {
 }
 
 export interface SavedMessage {
-  type: 'saved';
+  type: "saved";
   draft: CommandDraft;
   since: number;
   revision: number;
@@ -37,15 +37,15 @@ export interface SavedMessage {
 
 /** A save that did not happen. A conflict means the first save after a change elsewhere was refused to show it. */
 export interface SaveResultMessage {
-  type: 'saveResult';
+  type: "saveResult";
   ok: false;
   errors?: FieldErrors;
-  conflict?: 'changed' | 'deleted';
+  conflict?: "changed" | "deleted";
   message?: string;
 }
 
 export interface FolderPickedMessage {
-  type: 'folderPicked';
+  type: "folderPicked";
   path?: string;
   error?: string;
 }
@@ -56,23 +56,23 @@ export type HostMessage =
   | SavedMessage
   | SaveResultMessage
   | FolderPickedMessage
-  | { type: 'requestSave' }
+  | { type: "requestSave" }
   /** "Show Output" was chosen in a notification. */
-  | { type: 'revealOutput' }
+  | { type: "revealOutput" }
   /** The delete confirmation was closed without deleting. */
-  | { type: 'deleteCanceled' };
+  | { type: "deleteCanceled" };
 
 export type WebviewMessage =
-  | { type: 'ready' }
+  | { type: "ready" }
   /** Sent on every change. `conflict` is set when a stored version arrived while the host had not yet heard of the typing. */
-  | { type: 'draft'; draft: CommandDraft; conflict?: true }
-  | { type: 'save'; draft: CommandDraft }
-  | { type: 'run' }
-  | { type: 'stop' }
-  | { type: 'delete' }
-  | { type: 'browse' }
-  | { type: 'discard' }
-  | { type: 'openDataFile' };
+  | { type: "draft"; draft: CommandDraft; conflict?: true }
+  | { type: "save"; draft: CommandDraft }
+  | { type: "run" }
+  | { type: "stop" }
+  | { type: "delete" }
+  | { type: "browse" }
+  | { type: "discard" }
+  | { type: "openDataFile" };
 
 /** What the page keeps with `setState`, so the host can restore it after a reload. */
 export type PersistedState = PageCopy & { id: string };
