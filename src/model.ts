@@ -91,11 +91,6 @@ export function shellLabel(id: ShellId): string {
   return SHELL_LABELS[id];
 }
 
-/** Commands in the order of the list. */
-export function byTitle(commands: readonly SavedCommand[]): SavedCommand[] {
-  return [...commands].sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
-}
-
 export function shellsFor(platform: string): { id: ShellId; label: string }[] {
   const ids: ShellId[] = platform === "win32" ? ["powershell", "pwsh", "cmd"] : ["sh", "bash", "zsh", "pwsh"];
   return ids.map((id) => ({ id, label: shellLabel(id) }));

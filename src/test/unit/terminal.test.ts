@@ -83,16 +83,16 @@ test("Command Prompt gets its arguments unchanged through a shell execution", ()
   assert.deepEqual(ps.options, { cwd: "C:\\a", env: { SHELLMARK_SCRIPT: Buffer.from(powershellBody(["a"])).toString("base64") } });
 });
 
-test("Quick Pick items show the title, the shell and the first line", () => {
+test("Quick Pick items show the title, the shell and the first line, in the order of the list", () => {
   const items = commandItems([command("bash", ["npm test"], { id: "b", title: "test" }), command("cmd", ["npm ci", "npm run build", "npm pack"], { id: "a", title: "Build" })]);
   assert.deepEqual(
     items.map(({ label, description, detail }) => ({ label, description, detail })),
     [
-      { label: "Build", description: "Command Prompt (cmd)", detail: "npm ci  (2 more lines)" },
       { label: "test", description: "bash", detail: "npm test" },
+      { label: "Build", description: "Command Prompt (cmd)", detail: "npm ci  (2 more lines)" },
     ],
   );
-  assert.equal(items[0].command.id, "a");
+  assert.equal(items[0].command.id, "b");
   const [item] = commandItems([command("bash", ["echo $(date) $(pwd)", "cd $(x~spin)"], { title: "Deploy $(rocket)" })]);
   assert.equal(item.label, "Deploy \\$(rocket)");
   assert.equal(item.detail, "echo \\$(date) \\$(pwd)  (1 more line)");

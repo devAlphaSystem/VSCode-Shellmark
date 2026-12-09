@@ -154,6 +154,7 @@ test("a corrupt or newer commands file is never overwritten", async () => {
     assert.ok(store.snapshot.reason);
     assert.deepEqual(await store.saveCommand("a", draft(), null, 1000), { ok: false, message: CANNOT_SAVE });
     await assert.rejects(store.deleteCommand("x"), new Error(CANNOT_SAVE));
+    await assert.rejects(store.moveCommand("x", null), new Error(CANNOT_SAVE));
     await store.updateState((state) => {
       state.commands.y = { lastOccurrence: 6 };
     });
@@ -229,6 +230,33 @@ test("deleteCommand removes the command, its state and its log", async () => {
   );
   assert.equal(store.snapshot.state.commands.a, undefined);
   assert.equal(fs.existsSync(store.logPath("a")), false);
+});
+
+test("moveCommand puts a command in the place of another, or at the end, and keeps its revision", async () => {
+  const store = new Store(dir);
+  for (const id of ["a", "b", "c", "d"]) await saved(store, id, draft({ title: id }), null);
+  const order = () => readJson(store.commandsFile).commands.map((c: SavedCommand) => c.id);
+  assert.deepEqual(order(), ["a", "b", "c", "d"], "new commands go to the end");
+
+  await store.moveCommand("a", "c");
+  assert.deepEqual(order(), ["b", "c", "a", "d"], "moved down, it goes after the target");
+  await store.moveCommand("d", "c");
+  assert.deepEqual(order(), ["b", "d", "c", "a"], "moved up, it goes before the target");
+  await store.moveCommand("b", null);
+  assert.deepEqual(order(), ["d", "c", "a", "b"]);
+  assert.deepEqual(
+    store.snapshot.commands.map((c) => c.id),
+    ["d", "c", "a", "b"],
+  );
+  assert.ok(store.snapshot.commands.every((c) => c.revision === 1));
+
+  const before = fs.statSync(store.commandsFile).mtimeMs;
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  await store.moveCommand("b", null);
+  await store.moveCommand("c", "c");
+  await store.moveCommand("gone", "a");
+  await store.moveCommand("a", "gone");
+  assert.equal(fs.statSync(store.commandsFile).mtimeMs, before, "a move that changes nothing writes nothing");
 });
 
 test("a stale lock is broken", async () => {

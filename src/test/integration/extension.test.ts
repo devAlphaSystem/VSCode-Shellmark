@@ -74,14 +74,14 @@ suite("Shellmark", () => {
   });
 
   test("activates on startup", async () => {
-    const extension = vscode.extensions.getExtension("local.shellmark");
+    const extension = vscode.extensions.getExtension("AlphaSystemBR.shellmark");
     assert.ok(extension);
     await waitFor("activation", () => extension.isActive || undefined);
   });
 
   test("registers its commands and opens its view", async () => {
     const commands = await vscode.commands.getCommands(true);
-    const ids = ["new", "edit", "delete", "openDataFile", "saveEditor", "runHere"].map((name) => `shellmark.${name}`);
+    const ids = ["new", "edit", "delete", "moveUp", "moveDown", "openDataFile", "saveEditor", "runHere"].map((name) => `shellmark.${name}`);
     for (const id of ids) assert.ok(commands.includes(id), id);
     await vscode.commands.executeCommand("workbench.view.extension.shellmark");
   });

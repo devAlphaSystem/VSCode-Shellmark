@@ -254,6 +254,28 @@ export class Store extends EventEmitter {
   }
 
   /**
+   * Moves a command to the place of `targetId`, which moves the commands in between one place toward where it was.
+   * A null `targetId` moves it to the end. The list is saved in this order, and a new command goes to its end. Nothing
+   * changes when either command no longer exists.
+   */
+  async moveCommand(id: string, targetId: string | null): Promise<void> {
+    try {
+      await this.withLock(async () => {
+        const current = await this.readAll();
+        if (current.status !== "ready") throw new Error(CANNOT_SAVE);
+        const from = current.commands.findIndex((c) => c.id === id);
+        const to = targetId === null ? current.commands.length - 1 : current.commands.findIndex((c) => c.id === targetId);
+        if (from === -1 || to === -1 || from === to) return;
+        const commands = [...current.commands];
+        commands.splice(to, 0, ...commands.splice(from, 1));
+        await writeAtomic(this.commandsFile, serialize({ version: 1, commands }));
+      });
+    } finally {
+      await this.refresh();
+    }
+  }
+
+  /**
    * Runs `fn` on freshly read state under the lock and writes the state back when it changed.
    * `commands` is empty while the commands file cannot be read; entries are then kept as they are.
    */

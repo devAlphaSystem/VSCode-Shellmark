@@ -6,7 +6,7 @@ It works in VS Code and VS Code Insiders on Windows, macOS and Linux. Both edito
 
 ## Features
 
-- A list of saved commands in the side bar, and a page in the editor for each one, with its last output.
+- A list of saved commands in the side bar, and a page in the editor for each one, with its last output. New commands go to the end of the list. Drag a command to move it, or use Move Up and Move Down in its context menu.
 - One command or several lines, run in one shell session. A run stops at the first line that fails.
 - Run a command from its page, on a schedule, or in any folder with Run Saved Command Here... in the Explorer's context menu.
 - Schedules: every N minutes or hours, or at a time on chosen days. They run while an editor is open, and only once even when several windows are open.
@@ -20,8 +20,8 @@ VS Code or VS Code Insiders 1.149 or newer. PowerShell 7, bash and zsh must be i
 ## Install
 
 ```
-code --install-extension shellmark-0.3.0.vsix
-code-insiders --install-extension shellmark-0.3.0.vsix
+code --install-extension shellmark-0.4.0.vsix
+code-insiders --install-extension shellmark-0.4.0.vsix
 ```
 
 ## Quick start

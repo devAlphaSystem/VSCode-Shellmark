@@ -2,9 +2,9 @@
   "name": "shellmark",
   "displayName": "Shellmark",
   "description": "Save shell commands, run them from the editor or from any folder, and run them on a schedule.",
-  "version": "0.3.0",
-  "updated": "2026.12.06.1648",
-  "publisher": "local",
+  "version": "0.4.0",
+  "updated": "2026.12.09.0747",
+  "publisher": "AlphaSystemBR",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -109,6 +109,16 @@
         "icon": "$(trash)"
       },
       {
+        "command": "shellmark.moveUp",
+        "title": "Move Up",
+        "category": "Shellmark"
+      },
+      {
+        "command": "shellmark.moveDown",
+        "title": "Move Down",
+        "category": "Shellmark"
+      },
+      {
         "command": "shellmark.openDataFile",
         "title": "Open Data File",
         "category": "Shellmark"
@@ -132,6 +142,14 @@
         },
         {
           "command": "shellmark.delete",
+          "when": "false"
+        },
+        {
+          "command": "shellmark.moveUp",
+          "when": "false"
+        },
+        {
+          "command": "shellmark.moveDown",
           "when": "false"
         },
         {
@@ -165,18 +183,28 @@
       "view/item/context": [
         {
           "command": "shellmark.delete",
-          "when": "view == shellmark.list && viewItem == command",
+          "when": "view == shellmark.list && viewItem =~ /^command\\b/",
           "group": "inline@1"
         },
         {
           "command": "shellmark.edit",
-          "when": "view == shellmark.list && viewItem == command",
+          "when": "view == shellmark.list && viewItem =~ /^command\\b/",
           "group": "1_edit@1"
         },
         {
+          "command": "shellmark.moveUp",
+          "when": "view == shellmark.list && viewItem =~ /\\bmoveUp\\b/",
+          "group": "2_move@1"
+        },
+        {
+          "command": "shellmark.moveDown",
+          "when": "view == shellmark.list && viewItem =~ /\\bmoveDown\\b/",
+          "group": "2_move@2"
+        },
+        {
           "command": "shellmark.delete",
-          "when": "view == shellmark.list && viewItem == command",
-          "group": "2_delete@1"
+          "when": "view == shellmark.list && viewItem =~ /^command\\b/",
+          "group": "3_delete@1"
         }
       ]
     },

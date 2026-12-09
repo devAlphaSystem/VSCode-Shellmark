@@ -210,7 +210,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   const timer = setInterval(() => void tick(), TICK_MS);
 
   context.subscriptions.push(
-    vscode.window.registerTreeDataProvider("shellmark.list", tree),
+    vscode.window.createTreeView("shellmark.list", { treeDataProvider: tree, dragAndDropController: tree }),
     { dispose: () => clearInterval(timer) },
     vscode.window.onDidChangeWindowState(() => void tick()),
     vscode.window.registerWebviewPanelSerializer("shellmark.editor", editors),
@@ -222,6 +222,14 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     vscode.commands.registerCommand("shellmark.delete", async (arg?: unknown) => {
       const id = targetId(arg);
       if (id) await confirmDelete(id);
+    }),
+    vscode.commands.registerCommand("shellmark.moveUp", async (arg?: unknown) => {
+      const id = targetId(arg);
+      if (id) await tree.moveBy(id, -1);
+    }),
+    vscode.commands.registerCommand("shellmark.moveDown", async (arg?: unknown) => {
+      const id = targetId(arg);
+      if (id) await tree.moveBy(id, 1);
     }),
     vscode.commands.registerCommand("shellmark.openDataFile", async () => {
       try {

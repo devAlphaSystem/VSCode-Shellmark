@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { escapeIcons, plural, signedExitCode } from "./format";
-import { type RunRecord, type SavedCommand, type ShellId, byTitle, shellLabel } from "./model";
+import { type RunRecord, type SavedCommand, type ShellId, shellLabel } from "./model";
 import type { RunOutcome } from "./runner";
 import { endedRecord } from "./runs";
 import { type Invocation, buildInvocation, interruptedExitCode } from "./shells";
@@ -51,9 +51,9 @@ export function taskExecution(invocation: Invocation, cwd: string): vscode.Proce
   return new vscode.ProcessExecution(invocation.file, invocation.args, { cwd, env });
 }
 
-/** The saved commands as Quick Pick items, sorted by title as in the list. */
+/** The saved commands as Quick Pick items, in the order of the list. */
 export function commandItems(commands: SavedCommand[]): CommandItem[] {
-  return byTitle(commands).map((command) => {
+  return commands.map((command) => {
     const [first, ...rest] = command.lines;
     return {
       label: escapeIcons(command.title),
